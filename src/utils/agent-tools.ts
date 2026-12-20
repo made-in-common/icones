@@ -469,7 +469,7 @@ export function createAgentTools(router: Router): AgentTool[] {
     {
       name: 'open_icon',
       title: 'Show icon',
-      description: 'Open the page of an icon in Icônes, so the user can see it. Pass view="graph" to open the experimental interactive fisheye relation graph centered on the icon.',
+      description: 'Open the page of an icon in Icônes, so the user can see it. Pass view="graph" to open the experimental interactive fisheye relation graph centered on the icon, or view="grid"/"list" to choose the icon layout.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -477,7 +477,7 @@ export function createAgentTools(router: Router): AgentTool[] {
           view: {
             type: 'string',
             enum: ['grid', 'list', 'graph'],
-            description: 'Optional view mode. Pass "graph" for the experimental fisheye relation graph.',
+            description: 'Optional view mode: "grid", "list", or "graph" (the experimental fisheye relation graph).',
           },
         },
         required: ['id'],
@@ -487,7 +487,9 @@ export function createAgentTools(router: Router): AgentTool[] {
         const prefix = icon.split(':')[0]
         const info = findCollection(prefix)
         const query: Record<string, string> = { icon }
-        if (view === 'graph' && isGraphViewSupported({ collectionId: prefix, collectionCategory: info.category }))
+        if (view === 'grid' || view === 'list')
+          query.view = view
+        else if (view === 'graph' && isGraphViewSupported({ collectionId: prefix, collectionCategory: info.category }))
           query.view = 'graph'
         await router.push({
           path: `/collection/${prefix}`,

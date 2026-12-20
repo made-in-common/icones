@@ -1,3 +1,11 @@
+export function firstQueryString(value: string | null | undefined | (string | null)[]): string {
+  if (Array.isArray(value))
+    return value.find((item): item is string => typeof item === 'string') ?? ''
+  return typeof value === 'string'
+    ? value
+    : ''
+}
+
 export function cleanupQuery(query: Record<string, string | undefined | null | (string | null)[]>) {
   for (const key of Object.keys(query)) {
     const value = query[key]
