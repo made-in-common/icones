@@ -200,8 +200,8 @@ importers:
         specifier: 0.0.4
         version: 0.0.4(vue@3.5.48(typescript@6.0.3))
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.26
-        version: 0.1.0-beta.26
+        specifier: 0.1.0-beta.17
+        version: 0.1.0-beta.17
       '@vueuse/core':
         specifier: ^15.1.0
         version: 15.1.0(vue@3.5.48(typescript@6.0.3))
@@ -2005,9 +2005,6 @@ packages:
 
   '@ui-sdk/core@0.1.0-beta.17':
     resolution: {integrity: sha512-wBWNqT0Qf1sE6fqD1XuBnSGBFcY6+cek1z7rKl/r4j2bsv2or9i7z44PLy0J9hmflm3IJ5MLW0P4ur2H9BCIvg==}
-
-  '@ui-sdk/core@0.1.0-beta.26':
-    resolution: {integrity: sha512-VP0AQxU2PBtFuVSXFUew4p80KVy0HuQY9rDKTgqO6C3ipRDeVSEsG7gX/nT3pJmm0Lb0ecXF6aJnURHsvcUuqw==}
 
   '@ui-sdk/vue@0.1.0-beta.17':
     resolution: {integrity: sha512-4wx8xdVwXLp++/XEnf0MEMeshHb0UDdotTatfIObbQ2D+QQUG3OMLD0thjQWayMFY5phdYBM9t+YlIJdzYAq5Q==}
@@ -6943,8 +6940,6 @@ snapshots:
       eslint-visitor-keys: 5.0.1
 
   '@ui-sdk/core@0.1.0-beta.17': {}
-
-  '@ui-sdk/core@0.1.0-beta.26': {}
 
   '@ui-sdk/vue@0.1.0-beta.17(@ui-sdk/core@0.1.0-beta.17)(vue@3.5.48(typescript@6.0.3))':
     dependencies:

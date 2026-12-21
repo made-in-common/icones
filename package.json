@@ -28,7 +28,7 @@
     "@antfu/utils": "^9.3.0",
     "@sekiso/core": "0.0.4",
     "@sekiso/vue": "0.0.4",
-    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/core": "0.1.0-beta.17",
     "@vueuse/core": "^15.1.0",
     "dexie": "^4.4.7",
     "fzf": "^0.5.2",
