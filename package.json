@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
-    "@iconify/json": "^2.2.572",
+    "@iconify/json": "^2.2.573",
     "@sekiso/cli": "0.0.4",
     "@types/node": "^26.6.12",
     "@unocss/reset": "^66.14.0",
