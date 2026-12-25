@@ -63,7 +63,7 @@ import {
   getLicenseGroup,
   LICENSE_GROUPS,
 } from '../utils/collection-license'
-import { cleanupQuery } from '../utils/query'
+import { cleanupQuery, firstQuery } from '../utils/query'
 
 const SKETCH_ALGORITHMS: readonly SketchAlgorithm[] = [
   'hybrid',
@@ -78,17 +78,6 @@ const router = useRouter()
 onMounted(() => {
   void syncCachedCollections()
 })
-
-function firstQuery(value: unknown): string {
-  if (Array.isArray(value)) {
-    return typeof value[0] === 'string'
-      ? value[0]
-      : ''
-  }
-  return typeof value === 'string'
-    ? value
-    : ''
-}
 
 const activeTab = computed<SettingsTab>({
   get() {

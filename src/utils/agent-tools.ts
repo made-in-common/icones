@@ -489,6 +489,8 @@ export function createAgentTools(router: Router): AgentTool[] {
         const query: Record<string, string> = { icon }
         if (view === 'graph' && isGraphViewSupported({ collectionId: prefix, collectionCategory: info.category }))
           query.view = 'graph'
+        else if (view === 'grid' || view === 'list')
+          query.view = view
         await router.push({
           path: `/collection/${prefix}`,
           query,

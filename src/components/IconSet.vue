@@ -48,7 +48,7 @@ import { toggleDark } from '../utils/dark'
 import { isGraphViewSupported } from '../utils/icon-graph'
 import { getIconSnippet } from '../utils/icons'
 import { PackIconFont, PackJsonZip, PackSvgZip } from '../utils/pack'
-import { cleanupQuery } from '../utils/query'
+import { cleanupQuery, firstQuery, resolveCollectionViewMode, shouldResetIconSelection } from '../utils/query'
 import { isEncodedSketchQuery } from '../utils/sketch-query'
 
 const props = defineProps<{
@@ -65,7 +65,7 @@ const showBag = ref(false)
 const copied = ref(false)
 const current = computed({
   get() {
-    return (route.query.icon as string) || ''
+    return firstQuery(route.query.icon)
   },
   set(value) {
     router.replace({
@@ -73,7 +73,7 @@ const current = computed({
         ...route.query,
         icon: value,
         similar: value
-          ? (route.query.similar as string || '')
+          ? firstQuery(route.query.similar)
           : '',
       }),
     })
@@ -217,13 +217,14 @@ watch(rawViewQuery, (raw) => {
     preferGraphView.value = false
 }, { immediate: true })
 
-const viewMode = computed<CollectionListType>(() => {
-  if (graphEnabled.value && (rawViewQuery.value === 'graph' || (!rawViewQuery.value && preferGraphView.value)))
-    return 'graph'
-  return listType.value === 'list'
-    ? 'list'
-    : 'grid'
-})
+const viewMode = computed<CollectionListType>(() =>
+  resolveCollectionViewMode({
+    graphEnabled: graphEnabled.value,
+    rawViewQuery: rawViewQuery.value,
+    preferGraphView: preferGraphView.value,
+    listType: listType.value,
+  }),
+)
 
 // Keep `?view=graph` in the URL when returning to a supported collection while graph mode is preferred
 watch([graphEnabled, preferGraphView, rawViewQuery], ([enabled, preferred, raw]) => {
@@ -258,7 +259,7 @@ function selectIcon(nextIcon: string) {
   void replaceQuery({
     icon: normalized,
     similar: normalized
-      ? (route.query.similar as string || '')
+      ? firstQuery(route.query.similar)
       : '',
   })
 }
@@ -325,10 +326,18 @@ watch(namespace, () => {
   max.value = maxMap.get(namespace.value) || 200
 })
 
-// Only reset selection when the inputs change. Async sketch results can refresh after opening an icon.
-watch([search, sketchQuery], () => {
-  if (current.value)
+// Only reset selection when the inputs change without an explicit `?icon=` navigation.
+watch([search, sketchQuery, current], ([nextSearch, nextSketch, nextCurrent], [prevSearch, prevSketch, prevCurrent]) => {
+  if (shouldResetIconSelection({
+    nextSearch,
+    prevSearch,
+    nextSketch,
+    prevSketch,
+    nextIcon: nextCurrent,
+    prevIcon: prevCurrent,
+  })) {
     selectIcon('')
+  }
 })
 
 function onCopy(status: boolean) {
@@ -813,7 +822,7 @@ const drawerOptions = computed(() => ({
   isHome: isHome.value,
   search: categorySearch.value,
   favorites: favoritedCollectionIds.value,
-  query: (route.query.s as string) || '',
+  query: firstQuery(route.query.s),
   draw: drawOpen.value
     ? (sketchQuery.value || true)
     : false,
