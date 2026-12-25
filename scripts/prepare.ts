@@ -248,6 +248,7 @@ Templates combine placeholders with literal text. For the icon \`mdi:home-outlin
 
 These JSON files do not need JavaScript:
 
+- Import a local Iconify JSON file in Settings → Collections. Reimport the same prefix to update it. Manage imports at \`${SITE}/settings?tab=collections&filter=custom\`. The browser tools include these sets (category Custom), but static indexes and shared links do not contain their data.
 - [${SITE}/collections.json](${SITE}/collections.json): index of all icon sets, with id, name, icon count, category and license.
 - \`${SITE}/collections/{prefix}-meta.json\`: names of all icons in one set, with categories.
 - \`${SITE}/collections/{prefix}.json\`: the full icon set in the [Iconify JSON format](https://iconify.design/docs/types/iconify-json.html), with the SVG bodies.

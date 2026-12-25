@@ -193,6 +193,9 @@ importers:
       '@antfu/utils':
         specifier: ^9.3.0
         version: 9.3.0
+      '@iconify/utils':
+        specifier: ^3.1.8
+        version: 3.1.8
       '@sekiso/core':
         specifier: 0.0.4
         version: 0.0.4

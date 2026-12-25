@@ -45,6 +45,8 @@ export async function getSvg(
   const local = await getSvgLocal(collections, icon, size, color)
   if (local)
     return local
+  if (collections.some(c => c.custom && icon.startsWith(`${c.id}:`)))
+    throw new Error('Missing local icon')
 
   const mode = import.meta.env.DEV && !PWA
     ? 'no-cors'

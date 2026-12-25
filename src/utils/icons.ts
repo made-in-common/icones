@@ -105,6 +105,13 @@ export async function getIconSnippet(
   if (color !== 'currentColor')
     url = `${url}?color=${encodeURIComponent(color)}`
 
+  if (['url', 'css', 'html'].includes(type) && collections.some(c => c.custom && icon.startsWith(`${c.id}:`))) {
+    const svg = await getSvg(collections, icon, undefined, color)
+    if (type === 'html')
+      return svg
+    url = SvgToDataURL(svg)
+  }
+
   switch (type) {
     case 'id':
       return getTransformedId(icon)

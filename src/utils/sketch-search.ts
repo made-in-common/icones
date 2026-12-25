@@ -75,6 +75,9 @@ let prebuiltIndex: SketchIndex | null = null
 const workerIndexer = createWorkerIndexer(() => new SketchWorker({ name: 'IconesSketchWorker' }))
 
 async function fetchCollectionIconifyJSON(id: string): Promise<IconifyJSONLike> {
+  const local = collections.find(c => c.id === id && c.custom)?.prepacked
+  if (local)
+    return local
   const mem = jsonCache.get(id)
   if (mem)
     return mem
@@ -120,7 +123,10 @@ export async function getCollectionSketchIndex(
     return existing
 
   const task = (async () => {
-    const stored = await loadSketchIndex(key)
+    const custom = collections.some(c => c.id === id && c.custom)
+    const stored = custom
+      ? undefined
+      : await loadSketchIndex(key)
     if (stored) {
       try {
         const index = deserializeIndex(stored)
@@ -136,7 +142,8 @@ export async function getCollectionSketchIndex(
     const buffer = await workerIndexer.build(json, { algorithm, includePrefix })
     const index = deserializeIndex(buffer)
     memoryCache.set(key, index)
-    void saveSketchIndex(key, buffer)
+    if (!custom)
+      void saveSketchIndex(key, buffer)
     return index
   })()
 

@@ -203,7 +203,7 @@ const options = computed(() => {
     lowContrast: isLowContrast(previewColor.value, isDark.value),
     groups,
     downloads,
-    links: set && icon
+    links: set && !set.custom && icon
       ? [
           { name: 'Iconify', href: `https://icon-sets.iconify.design/${set.id}/?icon-filter=${icon.split(':')[1]}` },
           { name: 'UnoCSS', href: `https://unocss.dev/interactive/?s=i-${icon.replace(':', '-')}` },
@@ -211,7 +211,7 @@ const options = computed(() => {
       : [],
     managers: ['pnpm', 'npm', 'yarn', 'bun'],
     manager: selectedPackageManager.value,
-    packageName: set
+    packageName: set && !set.custom
       ? `@iconify-json/${set.id}`
       : '',
     copied: installCopied.value,

@@ -65,6 +65,7 @@ export function summarizeCollection(c: CollectionInfo) {
     license: c.license?.title,
     licenseId: getCollectionLicenseId(c.license),
     palette: c.palette,
+    custom: c.custom,
     deprecated: c.hidden || undefined,
   }
 }
@@ -128,7 +129,9 @@ export async function getCollection({ id }: { id: string }) {
     ...summarizeCollection(info),
     url: links.website,
     github: links.github,
-    npm: `https://npmx.dev/package/@iconify-json/${info.id}`,
+    npm: info.custom
+      ? undefined
+      : `https://npmx.dev/package/@iconify-json/${info.id}`,
     licenseUrl: resolveLicenseUrl(info.license),
     page: `${location.origin}/collection/${info.id}`,
     categories: count(meta?.categories),
@@ -384,7 +387,7 @@ export function createAgentTools(router: Router): AgentTool[] {
     {
       name: 'list_collections',
       title: 'List icon collections',
-      description: 'List the icon collections (icon sets) of Icônes, like Material Design Icons (mdi) or Carbon (carbon). Excludes deprecated icon sets by default. Filter by words in the id, name, category or author.',
+      description: 'List the icon collections (icon sets) of Icônes, like Material Design Icons (mdi) or Carbon (carbon). Excludes deprecated icon sets by default. Includes local imports under category Custom. Filter by words in the id, name, category or author.',
       inputSchema: {
         type: 'object',
         properties: {

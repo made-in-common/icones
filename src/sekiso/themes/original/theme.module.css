@@ -1235,6 +1235,11 @@
 .button.settings-save-name-format,
 .button.settings-copy-name-format-draft,
 .button.settings-cancel-name-format,
+.button.settings-remove-cancel,
+.button.settings-remove-confirm,
+.button.settings-import-label,
+.button.settings-import-save,
+.button.settings-import-cancel,
 .button.settings-reset,
 .button.settings-reset-cancel,
 .button.settings-reset-confirm,
@@ -1268,6 +1273,11 @@
   cursor: default;
 }
 
+.button.settings-remove-cancel,
+.button.settings-remove-confirm,
+.button.settings-import-label,
+.button.settings-import-save,
+.button.settings-import-cancel,
 .button.settings-reset,
 .button.settings-clear-cache {
   &:hover {
@@ -1362,6 +1372,53 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.settings-import-zone {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px var(--settings-inset);
+  border: 1px dashed color-mix(in srgb, var(--k-fg) 22%, transparent);
+  border-radius: var(--settings-radius);
+
+  & .settings-hint {
+    flex: 1 1 200px;
+    overflow-wrap: anywhere;
+  }
+}
+
+.settings-import-label {
+  position: relative;
+  overflow: hidden;
+  gap: 6px;
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid var(--k-accent);
+  }
+}
+
+.settings-import-file {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.settings-import-sample {
+  width: 26px;
+  height: 26px;
+  padding: 2px;
+  background: white;
+  border-radius: 4px;
+}
+
+.settings-import-error {
+  flex-basis: 100%;
+  color: var(--k-danger, #c44);
 }
 
 .settings-toolbar {
@@ -1719,6 +1776,7 @@
   gap: 2px;
 }
 
+.settings-import-remove,
 .settings-download,
 .settings-favorite,
 .settings-visible,
