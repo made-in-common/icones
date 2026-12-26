@@ -507,6 +507,18 @@ describe('detail behavior (headless)', () => {
     ])
   })
 
+  it('leaves Install only when the next icon has no package', () => {
+    const instance = detail({ id: 'tabs', icon: 'mdi:home', packageName: 'mdi' })
+    instance.api.setTab('install')
+    instance.setOptions({ id: 'tabs', icon: 'lucide:home', packageName: 'lucide' })
+    expect(instance.get().activeTab).toBe('install')
+    instance.setOptions({ id: 'tabs', icon: 'studio:home', packageName: '' })
+    expect(instance.get().activeTab).toBe('copy')
+    instance.api.setTab('download')
+    instance.setOptions({ id: 'tabs', icon: 'studio:box', packageName: '' })
+    expect(instance.get().activeTab).toBe('download')
+  })
+
   it('switches between copy, download, and install action tabs', () => {
     const instance = detail({ id: 'detail-tabs', icon: 'lucide:home' })
     expect(instance.get().activeTab).toBe('copy')
