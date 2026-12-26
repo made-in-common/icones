@@ -1,13 +1,13 @@
 import type { CustomSet } from '../data/custom'
 import { buildIcon } from 'iconify-icon'
 import { collections, reservedPrefixes } from '../data'
-import { maxImportBytes, parseCustomSet } from '../data/custom'
+import { parseCustomSet } from '../data/custom'
 import { customSets } from '../store/custom'
 import { bags, excludedCollectionIds, favoritedCollectionIds, recentCollectionIds, recentIconIds } from '../store/localstorage'
 
 export function useCustomCollections() {
   const pending = shallowRef<CustomSet>()
-  const error = shallowRef<'invalid' | 'reserved' | 'large' | 'storage' | ''>('')
+  const error = shallowRef<'invalid' | 'reserved' | 'storage' | ''>('')
   const busy = shallowRef(false)
   const preview = computed(() => {
     if (!pending.value)
@@ -31,13 +31,12 @@ export function useCustomCollections() {
       return
     pending.value = undefined
     error.value = ''
-    if (file.size > maxImportBytes) {
-      error.value = 'large'
-      return
-    }
     busy.value = true
     try {
-      pending.value = parseCustomSet(await file.text(), reservedPrefixes)
+      pending.value = {
+        ...parseCustomSet(await file.text(), reservedPrefixes),
+        fileSize: file.size,
+      }
     }
     catch (e) {
       error.value = e instanceof Error && e.message === 'reserved'
@@ -90,7 +89,10 @@ export function useCustomCollections() {
     importError: error.value,
     importBusy: busy.value,
     pickFile: readFile,
-    cancelImport: () => { pending.value = undefined },
+    cancelImport: () => {
+      pending.value = undefined
+      error.value = ''
+    },
     saveImport: () => void save(),
     removeImport: (id: string) => void save(id),
   }))

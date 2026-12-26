@@ -1275,9 +1275,6 @@
 
 .button.settings-remove-cancel,
 .button.settings-remove-confirm,
-.button.settings-import-label,
-.button.settings-import-save,
-.button.settings-import-cancel,
 .button.settings-reset,
 .button.settings-clear-cache {
   &:hover {
@@ -1375,50 +1372,131 @@
 }
 
 .settings-import-zone {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px var(--settings-inset);
-  border: 1px dashed color-mix(in srgb, var(--k-fg) 22%, transparent);
-  border-radius: var(--settings-radius);
+  gap: 4px 12px;
 
-  & .settings-hint {
-    flex: 1 1 200px;
-    overflow-wrap: anywhere;
+  & > .settings-hint {
+    grid-column: 1 / -1;
   }
 }
 
-.settings-import-label {
+.button.settings-import-label,
+.button.settings-import-cancel,
+.button.settings-import-save {
+  gap: 6px;
+  white-space: nowrap;
+
+  & > [data-icon] {
+    font-size: 1rem;
+  }
+
+  &:focus-visible,
+  &:has(:focus-visible) {
+    outline: 2px solid var(--k-accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled,
+  &:has(:disabled) {
+    opacity: 0.55;
+    cursor: wait;
+  }
+}
+
+.button.settings-import-label {
   position: relative;
   overflow: hidden;
-  gap: 6px;
-  cursor: pointer;
-
-  &:focus-within {
-    outline: 2px solid var(--k-accent);
-  }
 }
 
 .settings-import-file {
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
   opacity: 0;
   cursor: pointer;
 }
 
+.settings-import-status {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+
+  &:empty {
+    display: none;
+  }
+
+  &:not(:empty) {
+    margin-block-start: 8px;
+    padding: var(--settings-inset);
+    border: 1px solid var(--k-line);
+    border-radius: var(--settings-radius);
+    background: var(--k-raised);
+  }
+
+  & > .settings-option-body,
+  & > .settings-hint {
+    flex: 1 1 50%;
+  }
+}
+
+.settings-import-samples,
+.settings-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+.settings-import-actions {
+  gap: 8px;
+}
+
 .settings-import-sample {
-  width: 26px;
-  height: 26px;
-  padding: 2px;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
+  border: 1px solid var(--k-line);
   background: white;
-  border-radius: 4px;
+  border-radius: var(--settings-radius-sm);
+}
+
+@media (max-width: 600px) {
+  .settings-import-samples {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+
+  .settings-import-status > .settings-hint {
+    flex-basis: 100%;
+  }
+
+  .button.settings-import-label,
+  .button.settings-import-save,
+  .button.settings-import-cancel {
+    min-block-size: 44px;
+  }
+}
+
+.button.settings-import-save {
+  border-color: color-mix(in srgb, var(--k-accent) 28%, var(--k-line));
+  background: color-mix(in srgb, var(--k-accent) 10%, var(--k-surface));
+  color: var(--k-accent);
+
+  &:hover {
+    border-color: var(--k-accent);
+    background: color-mix(in srgb, var(--k-accent) 16%, var(--k-surface));
+  }
 }
 
 .settings-import-error {
-  flex-basis: 100%;
-  color: var(--k-danger, #c44);
+  flex: 1 1 70%;
+  color: var(--k-danger);
 }
 
 .settings-toolbar {

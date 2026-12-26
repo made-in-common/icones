@@ -4,10 +4,9 @@ import { matchIconName } from '@iconify/utils/lib/icon/name'
 
 export interface CustomSet {
   name: string
+  fileSize?: number
   data: IconifyJSON
 }
-
-export const maxImportBytes = 5 * 1024 * 1024
 
 function check(condition: unknown): asserts condition {
   if (!condition)

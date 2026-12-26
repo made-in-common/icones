@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getCollectionLicenseId, resolveLicenseUrl } from '../src/utils/collection-license'
+import { humanFileSize } from '../src/utils/file-size'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const out = path.resolve(__dirname, '../public')
@@ -20,12 +21,6 @@ function ObjectPick(source: Record<string, any>, keys: string[]) {
   for (const key of keys)
     obj[key] = source[key]
   return obj
-}
-
-function humanFileSize(size: number) {
-  const i = Math.floor(Math.log(size) / Math.log(1024))
-  const v = (size / 1024 ** i)
-  return `${v.toFixed(2)} ${['B', 'kB', 'MB', 'GB', 'TB'][i]}`
 }
 
 const NON_SQUARE_COLLECTIONS = new Set([
@@ -248,7 +243,7 @@ Templates combine placeholders with literal text. For the icon \`mdi:home-outlin
 
 These JSON files do not need JavaScript:
 
-- Import a local Iconify JSON file in Settings → Collections. Reimport the same prefix to update it. Manage imports at \`${SITE}/settings?tab=collections&filter=custom\`. The browser tools include these sets (category Custom), but static indexes and shared links do not contain their data.
+- In Settings → Collections, select Import or drop a local Iconify JSON file on the heading. Review the preview and confirm the import. Reimport the same prefix to update it. Manage imports at \`${SITE}/settings?tab=collections&filter=custom\`. The browser tools include these sets (category Custom), but static indexes and shared links do not contain their data.
 - [${SITE}/collections.json](${SITE}/collections.json): index of all icon sets, with id, name, icon count, category and license.
 - \`${SITE}/collections/{prefix}-meta.json\`: names of all icons in one set, with categories.
 - \`${SITE}/collections/{prefix}.json\`: the full icon set in the [Iconify JSON format](https://iconify.design/docs/types/iconify-json.html), with the SVG bodies.

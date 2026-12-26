@@ -387,7 +387,7 @@ export function createAgentTools(router: Router): AgentTool[] {
     {
       name: 'list_collections',
       title: 'List icon collections',
-      description: 'List the icon collections (icon sets) of Icônes, like Material Design Icons (mdi) or Carbon (carbon). Excludes deprecated icon sets by default. Includes local imports under category Custom. Filter by words in the id, name, category or author.',
+      description: 'List the icon collections (icon sets) of Icônes, like Material Design Icons (mdi) or Carbon (carbon). Excludes deprecated icon sets by default. Includes local imports under category Custom. Users can preview and import Iconify JSON files via Import in Settings → Collections. Filter by words in the id, name, category or author.',
       inputSchema: {
         type: 'object',
         properties: {

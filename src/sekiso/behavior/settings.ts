@@ -139,7 +139,7 @@ export const settings = defineBehavior({
     } as CollectionFilterCounts,
     importPreview: null as null | { name: string, prefix: string, count: number, update: boolean, samples: string[] },
     importBusy: false,
-    importError: '' as '' | 'invalid' | 'large' | 'reserved' | 'storage',
+    importError: '' as '' | 'invalid' | 'reserved' | 'storage',
     cachedCount: 0,
     canManageCache: true,
     theme: '',
@@ -511,11 +511,16 @@ export const settings = defineBehavior({
         },
       },
     }),
-    'import-file': slot({
-      attrs: state => ({
-        type: 'file',
-        accept: '.json,application/json',
-        disabled: state.importBusy ? '' : undefined,
+    'import-status': slot({
+      attrs: () => ({ role: 'status' }),
+    }),
+    'import-file': slot<{ label: string }>({
+      props: { label: 'string' },
+      attrs: (state, part) => ({
+        'type': 'file',
+        'accept': '.json,application/json',
+        'aria-label': part.props.label,
+        'disabled': state.importBusy ? '' : undefined,
       }),
       on: {
         change: (event, { api }) => {
@@ -541,6 +546,9 @@ export const settings = defineBehavior({
       press: ({ api }) => api.saveImport(),
     }),
     'import-cancel': slot({
+      attrs: state => ({
+        disabled: state.importBusy ? '' : undefined,
+      }),
       press: ({ api }) => api.cancelImport(),
     }),
     'import-remove': slot<{ value: string, label: string }>({

@@ -13,6 +13,7 @@ import {
   recentCollectionIds,
 } from '../store/localstorage'
 import { inProgress, progressMessage } from '../store/progress'
+import { humanFileSize } from '../utils/file-size'
 import { flushLoadedSubscribers, setPrepackedResolver } from '../utils/icon-render'
 import infoJSON from './collections-info.json'
 import { getVariantCategories } from './variant-category'
@@ -68,7 +69,7 @@ export const reservedPrefixes = new Set([
   ...bundled.map(c => c.id),
 ])
 const custom: CollectionMeta[] = []
-for (const [id, { name, data }] of localSets) {
+for (const [id, { name, data, fileSize }] of localSets) {
   if (reservedPrefixes.has(id))
     continue
   const icons = Object.keys(data.icons).filter(key => !data.icons[key].hidden)
@@ -82,6 +83,7 @@ for (const [id, { name, data }] of localSets) {
     icons,
     categories: data.categories,
     total: icons.length,
+    size: humanFileSize(fileSize ?? new TextEncoder().encode(JSON.stringify(data)).byteLength),
     sampleIcons: icons.slice(0, 6),
     prepacked: data,
   }

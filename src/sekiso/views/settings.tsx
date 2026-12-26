@@ -106,6 +106,9 @@ export const settingsView = defineView(settings, {
     'reset-confirm': 'button.button',
     'import-zone': 'div',
     'import-label': 'label.button',
+    'import-status': 'div',
+    'import-samples': 'div',
+    'import-actions': 'div',
     'import-file': 'input',
     'import-error': 'p.caption',
     'import-sample': 'img',
@@ -550,34 +553,46 @@ export const settingsView = defineView(settings, {
 
             {state.tab === 'collections' && (
               <s.Panel data={{ tab: 'collections' }}>
-                <s.SectionHead>
-                  <s.Title>{t('settings.collections.title')}</s.Title>
-                  <s.Hint>{t('settings.collections.hint')}</s.Hint>
-                </s.SectionHead>
-
                 <s.ImportZone>
+                  <s.Title>{t('settings.collections.title')}</s.Title>
                   <s.ImportLabel>
-                    <Icon name="add" />
+                    <Icon name="upload" />
                     {t('settings.import.pick')}
-                    <s.ImportFile />
+                    <s.ImportFile label={t('settings.import.file')} />
                   </s.ImportLabel>
-                  {state.importPreview
-                    ? (
-                        <>
+                  <s.Hint>{t('settings.collections.hint')}</s.Hint>
+                  <s.ImportStatus>
+                    {state.importBusy && <s.Hint>{t('settings.import.busy')}</s.Hint>}
+                    {state.importPreview && (
+                      <>
+                        <s.OptionBody>
+                          <s.OptionName>{state.importPreview.name}</s.OptionName>
                           <s.Hint>
                             {t('settings.import.summary', {
-                              name: state.importPreview.name,
                               prefix: state.importPreview.prefix,
                               count: String(state.importPreview.count),
                             })}
                           </s.Hint>
+                        </s.OptionBody>
+                        <s.ImportSamples>
                           {state.importPreview.samples.map((src, index) => <s.ImportSample key={index} src={src} />)}
-                          <s.ImportSave>{t(state.importPreview.update ? 'settings.import.update' : 'settings.import.save')}</s.ImportSave>
-                          <s.ImportCancel>{t('settings.reset.cancel')}</s.ImportCancel>
-                        </>
-                      )
-                    : <s.Hint>{t('settings.import.hint')}</s.Hint>}
-                  {state.importError && <s.ImportError>{t(`settings.import.${state.importError}`)}</s.ImportError>}
+                        </s.ImportSamples>
+                        <s.Hint>{t(state.importPreview.update ? 'settings.import.replaceHint' : 'settings.import.hint')}</s.Hint>
+                      </>
+                    )}
+                    {state.importError && <s.ImportError>{t(`settings.import.${state.importError}`)}</s.ImportError>}
+                    {(state.importPreview || state.importError) && (
+                      <s.ImportActions>
+                        <s.ImportCancel>{t('settings.reset.cancel')}</s.ImportCancel>
+                        {state.importPreview && (
+                          <s.ImportSave>
+                            <Icon name="check" />
+                            {t(state.importPreview.update ? 'settings.import.update' : 'settings.import.save')}
+                          </s.ImportSave>
+                        )}
+                      </s.ImportActions>
+                    )}
+                  </s.ImportStatus>
                 </s.ImportZone>
 
                 <s.Toolbar>
