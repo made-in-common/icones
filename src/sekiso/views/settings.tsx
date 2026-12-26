@@ -117,6 +117,7 @@ export const settingsView = defineView(settings, {
     'remove-confirm': 'button.button',
     'remove-cancel': 'button.button',
     'import-remove': 'button.icon-button',
+    'collection-controls': 'div',
     'toolbar': 'div',
     'search': 'form.search',
     'search-input': 'input.field',
@@ -553,66 +554,68 @@ export const settingsView = defineView(settings, {
 
             {state.tab === 'collections' && (
               <s.Panel data={{ tab: 'collections' }}>
-                <s.ImportZone>
-                  <s.Title>{t('settings.collections.title')}</s.Title>
-                  <s.ImportLabel>
-                    <Icon name="upload" />
-                    {t('settings.import.pick')}
-                    <s.ImportFile label={t('settings.import.file')} />
-                  </s.ImportLabel>
-                  <s.Hint>{t('settings.collections.hint')}</s.Hint>
-                  <s.ImportStatus>
-                    {state.importBusy && <s.Hint>{t('settings.import.busy')}</s.Hint>}
-                    {state.importPreview && (
-                      <>
-                        <s.OptionBody>
-                          <s.OptionName>{state.importPreview.name}</s.OptionName>
-                          <s.Hint>
-                            {t('settings.import.summary', {
-                              prefix: state.importPreview.prefix,
-                              count: String(state.importPreview.count),
-                            })}
-                          </s.Hint>
-                        </s.OptionBody>
-                        <s.ImportSamples>
-                          {state.importPreview.samples.map((src, index) => <s.ImportSample key={index} src={src} />)}
-                        </s.ImportSamples>
-                        <s.Hint>{t(state.importPreview.update ? 'settings.import.replaceHint' : 'settings.import.hint')}</s.Hint>
-                      </>
-                    )}
-                    {state.importError && <s.ImportError>{t(`settings.import.${state.importError}`)}</s.ImportError>}
-                    {(state.importPreview || state.importError) && (
-                      <s.ImportActions>
-                        <s.ImportCancel>{t('settings.reset.cancel')}</s.ImportCancel>
-                        {state.importPreview && (
-                          <s.ImportSave>
-                            <Icon name="check" />
-                            {t(state.importPreview.update ? 'settings.import.update' : 'settings.import.save')}
-                          </s.ImportSave>
-                        )}
-                      </s.ImportActions>
-                    )}
-                  </s.ImportStatus>
-                </s.ImportZone>
+                <s.CollectionControls>
+                  <s.ImportZone>
+                    <s.Title>{t('settings.collections.title')}</s.Title>
+                    <s.ImportLabel>
+                      <Icon name="upload" />
+                      {t('settings.import.pick')}
+                      <s.ImportFile label={t('settings.import.file')} />
+                    </s.ImportLabel>
+                    <s.Hint>{t('settings.collections.hint')}</s.Hint>
+                    <s.ImportStatus>
+                      {state.importBusy && <s.Hint>{t('settings.import.busy')}</s.Hint>}
+                      {state.importPreview && (
+                        <>
+                          <s.OptionBody>
+                            <s.OptionName>{state.importPreview.name}</s.OptionName>
+                            <s.Hint>
+                              {t('settings.import.summary', {
+                                prefix: state.importPreview.prefix,
+                                count: String(state.importPreview.count),
+                              })}
+                            </s.Hint>
+                          </s.OptionBody>
+                          <s.ImportSamples>
+                            {state.importPreview.samples.map((src, index) => <s.ImportSample key={index} src={src} />)}
+                          </s.ImportSamples>
+                          <s.Hint>{t(state.importPreview.update ? 'settings.import.replaceHint' : 'settings.import.hint')}</s.Hint>
+                        </>
+                      )}
+                      {state.importError && <s.ImportError>{t(`settings.import.${state.importError}`)}</s.ImportError>}
+                      {(state.importPreview || state.importError) && (
+                        <s.ImportActions>
+                          <s.ImportCancel>{t('settings.reset.cancel')}</s.ImportCancel>
+                          {state.importPreview && (
+                            <s.ImportSave>
+                              <Icon name="check" />
+                              {t(state.importPreview.update ? 'settings.import.update' : 'settings.import.save')}
+                            </s.ImportSave>
+                          )}
+                        </s.ImportActions>
+                      )}
+                    </s.ImportStatus>
+                  </s.ImportZone>
 
-                <s.Toolbar>
-                  <s.Search>
-                    <Icon name="search" />
-                    <s.SearchInput label={t('settings.collections.search')} />
-                    <s.SearchClear label={t('search.clear')}>
-                      <Icon name="clear" />
-                    </s.SearchClear>
-                  </s.Search>
+                  <s.Toolbar>
+                    <s.Search>
+                      <Icon name="search" />
+                      <s.SearchInput label={t('settings.collections.search')} />
+                      <s.SearchClear label={t('search.clear')}>
+                        <Icon name="clear" />
+                      </s.SearchClear>
+                    </s.Search>
 
-                  <s.Filters>
-                    {COLLECTION_FILTERS.map(filter => (
-                      <s.Filter key={filter} value={filter}>
-                        {t(`settings.filter.${filter}`)}
-                        <s.FilterCount>{String(state.collectionCounts[filter])}</s.FilterCount>
-                      </s.Filter>
-                    ))}
-                  </s.Filters>
-                </s.Toolbar>
+                    <s.Filters>
+                      {COLLECTION_FILTERS.map(filter => (
+                        <s.Filter key={filter} value={filter}>
+                          {t(`settings.filter.${filter}`)}
+                          <s.FilterCount>{String(state.collectionCounts[filter])}</s.FilterCount>
+                        </s.Filter>
+                      ))}
+                    </s.Filters>
+                  </s.Toolbar>
+                </s.CollectionControls>
 
                 {!state.categories.length && (
                   <s.EmptyCollections>
