@@ -114,8 +114,9 @@ export const settingsView = defineView(settings, {
     'import-sample': 'img',
     'import-save': 'button.button',
     'import-cancel': 'button.button',
-    'remove-confirm': 'button.button',
-    'remove-cancel': 'button.button',
+    'remove-name': 'span',
+    'remove-confirm': 'button.icon-button',
+    'remove-cancel': 'button.icon-button',
     'import-remove': 'button.icon-button',
     'collection-controls': 'div',
     'toolbar': 'div',
@@ -158,6 +159,7 @@ export const settingsView = defineView(settings, {
     'visible': 'button.toggle',
   },
 }, ({ state, t }, s) => {
+  const [beforeName, afterName] = t('settings.import.confirm').split('{name}')
   const selectedLicenses = selectedLicenseCount(state)
   const totalLicenses = state.licenses.length
   const hasActiveFilter = state.draft.trim() !== '' || state.collectionFilter !== 'all'
@@ -658,10 +660,20 @@ export const settingsView = defineView(settings, {
                               {state.removing === collection.id
                                 ? (
                                     <>
-                                      <s.Hint>{t('settings.import.confirm', { name: collection.name })}</s.Hint>
+                                      <s.CollectionInfo>
+                                        <s.Hint>
+                                          {beforeName}
+                                          <s.RemoveName>{collection.name}</s.RemoveName>
+                                          {afterName}
+                                        </s.Hint>
+                                      </s.CollectionInfo>
                                       <s.RowActions>
-                                        <s.RemoveCancel>{t('settings.reset.cancel')}</s.RemoveCancel>
-                                        <s.RemoveConfirm>{t('settings.import.delete')}</s.RemoveConfirm>
+                                        <s.RemoveCancel label={t('settings.reset.cancel')}>
+                                          <Icon name="clear" />
+                                        </s.RemoveCancel>
+                                        <s.RemoveConfirm label={t('settings.import.delete')}>
+                                          <Icon name="remove" />
+                                        </s.RemoveConfirm>
                                       </s.RowActions>
                                     </>
                                   )
@@ -670,7 +682,6 @@ export const settingsView = defineView(settings, {
                                       <s.CollectionInfo>
                                         <s.Collection value={collection.id}>
                                           {collection.name}
-                                          {collection.custom && t('settings.import.prefix', { prefix: collection.id })}
                                         </s.Collection>
                                         {(collection.total !== undefined || collection.size) && (
                                           <s.CollectionMeta>

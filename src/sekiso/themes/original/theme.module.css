@@ -1240,8 +1240,6 @@
 .button.settings-save-name-format,
 .button.settings-copy-name-format-draft,
 .button.settings-cancel-name-format,
-.button.settings-remove-cancel,
-.button.settings-remove-confirm,
 .button.settings-import-label,
 .button.settings-import-save,
 .button.settings-import-cancel,
@@ -1278,8 +1276,6 @@
   cursor: default;
 }
 
-.button.settings-remove-cancel,
-.button.settings-remove-confirm,
 .button.settings-reset,
 .button.settings-clear-cache {
   &:hover {
@@ -1899,6 +1895,18 @@
   gap: 2px;
 }
 
+.settings-remove-name {
+  color: var(--k-accent);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.settings-remove-confirm {
+  color: var(--k-danger);
+}
+
+.settings-remove-cancel,
+.settings-remove-confirm,
 .settings-import-remove,
 .settings-download,
 .settings-favorite,

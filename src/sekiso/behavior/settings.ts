@@ -556,10 +556,20 @@ export const settings = defineBehavior({
       attrs: (_, part) => ({ 'data-tooltip': part.props.label }),
       press: ({ store, key }) => store.set({ removing: key }),
     }),
-    'remove-confirm': slot({
+    'remove-confirm': slot<{ label: string }>({
+      props: { label: 'string' },
+      attrs: (_, part) => ({
+        'aria-label': part.props.label,
+        'data-tooltip': part.props.label,
+      }),
       press: ({ api, store }) => api.removeImport(store.get().removing),
     }),
-    'remove-cancel': slot({
+    'remove-cancel': slot<{ label: string }>({
+      props: { label: 'string' },
+      attrs: (_, part) => ({
+        'aria-label': part.props.label,
+        'data-tooltip': part.props.label,
+      }),
       press: ({ store }) => store.set({ removing: '' }),
     }),
     'search': slot({
