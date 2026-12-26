@@ -17,6 +17,7 @@ import SimilarIcons from '../components/SimilarIcons.vue'
 import SketchPad from '../components/SketchPad.vue'
 import SnippetCode from '../components/SnippetCode.vue'
 import { ensurePrepacked, isInstalled } from '../data'
+import { isBundledIcon } from '../data/bundled'
 import { DEFAULT_THEME, themeColor, themeName, themeScheme, useCollectionIcons, useCurrentCollection } from '../store'
 import {
   buildUiIconSvg,
@@ -64,7 +65,7 @@ function collectLoadedOverrides(
       if (svg)
         overrides[uiIcon] = { svg }
     }
-    else {
+    else if (isBundledIcon(iconId)) {
       missing.add(iconId)
     }
   }

@@ -501,6 +501,8 @@ export function setupFavoriteCollectionAutoCache() {
 }
 
 export async function getCollectionMeta(id: string): Promise<CollectionMeta | null> {
+  if (!collectionMap.has(id))
+    return null
   let meta: CollectionMeta | undefined | null = loadedMetaMap.get(id)
   if (meta) {
     if (!variantsComputed.has(meta)) {

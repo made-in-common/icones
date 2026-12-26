@@ -6,6 +6,7 @@
   "bag.count": "{count} icons picked",
   "bag.empty": "No icons yet ;)",
   "bag.iconfont": "Generate Icon Fonts",
+  "bag.localOnly": " · Local icons are excluded from share links.",
   "bag.share": "Copy share link",
   "bag.shared": "Share link copied",
   "bag.sprite": "Download SVG Sprite",

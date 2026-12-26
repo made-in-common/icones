@@ -1,4 +1,5 @@
 import type { CollectionInfo } from '../data'
+import { isBundledIcon } from '../data/bundled'
 import { isVSCode } from '../env'
 import { getTransformedId } from '../store'
 import { getSvgSymbol } from './pack'
@@ -104,7 +105,7 @@ export async function getIconSnippet(
 ): Promise<string | undefined> {
   if (!icon)
     return
-  const custom = collections.some(c => c.custom && icon.startsWith(`${c.id}:`))
+  const custom = !isBundledIcon(icon)
   if (custom && requiresCollectionLoader(type))
     return
 
@@ -168,5 +169,7 @@ export async function getIconSnippet(
 }
 
 export function getIconDownloadLink(icon: string) {
+  if (!isBundledIcon(icon))
+    return
   return `${API_ENTRY}/${icon}.svg?download=true&inline=false&height=auto`
 }

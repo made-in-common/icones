@@ -1,6 +1,7 @@
 import type { IconifyIcon } from 'iconify-icon'
 import { buildIcon, getIcon, loadIcons } from 'iconify-icon'
 import { LRUCache } from 'lru-cache'
+import { isBundledIcon } from '../data/bundled'
 
 export interface CompiledIcon {
   ratio: number
@@ -220,8 +221,10 @@ function flushBatch() {
   batchScheduled = false
   if (pendingBatch.size === 0)
     return
-  const names = Array.from(pendingBatch)
+  const names = Array.from(pendingBatch).filter(isBundledIcon)
   pendingBatch.clear()
+  if (!names.length)
+    return
 
   loadIcons(names, (loaded) => {
     for (const item of loaded) {

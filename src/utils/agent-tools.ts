@@ -506,14 +506,12 @@ export function createAgentTools(router: Router): AgentTool[] {
     {
       name: 'get_bag',
       title: 'Get bag',
-      description: 'List the icons in the bag. The user collects icons in the bag to download them together as an icon font, an SVG sprite or a zip of components. `shareUrl` is a link that shows these icons to other people, so they can add them to their own bag.',
+      description: 'List the icons in the bag. The user collects icons in the bag to download them together as an icon font, an SVG sprite or a zip of components. `shareUrl` includes only built-in icons and is omitted for bags with no built-in icons.',
       inputSchema: { type: 'object', properties: {} },
       annotations: { readOnlyHint: true },
       execute: async () => ({
         icons: [...bags.value],
-        shareUrl: bags.value.length
-          ? getBagShareUrl(bags.value, location.origin)
-          : undefined,
+        shareUrl: getBagShareUrl(bags.value, location.origin),
       }),
     },
     {
