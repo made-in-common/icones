@@ -122,7 +122,7 @@ export async function getIconSnippet(
         ? ''
         : ` style="color: ${color}"`}></span>`
     case 'css':
-      return `background: url('${url}') no-repeat center center / contain;`
+      return `background: url("${url}") no-repeat center center / contain;`
     case 'svg':
       return await getSvg(collections, icon, '32', color)
     case 'png':

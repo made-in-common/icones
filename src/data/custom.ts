@@ -29,8 +29,10 @@ export function cleanBody(body: string) {
     check(depth < 40 && elements.has(node.tagName))
     const attrs = Array.from(node.attributes, ({ name, value }) => {
       check(attributes.has(name) && /^[\w\s.,#%()+-]+$/.test(value))
-      if (/url/i.test(value))
-        check(/^url\(#[\w-]+\)$/.test(value))
+      if (name === 'id')
+        check(/^[\w.-]+$/.test(value))
+      if (/url\s*\(/i.test(value))
+        check(/^url\(#[\w.-]+\)$/.test(value))
       return ` ${name}="${value}"`
     }).join('')
     const children = Array.from(node.children, child => serialize(child, depth + 1)).join('')
@@ -75,7 +77,7 @@ export function validateCustomSet(text: string, reserved: Set<string>): CustomSe
     }
   }
   const name = source.info?.name?.trim() || prefix
-  check(name.length <= 120 && !/[<>{}]/.test(name) && !name.includes('--'))
+  check(name.length <= 120 && !/[<>{}]/.test(name) && !name.includes('--') && !name.includes('*/'))
   const data: IconifyJSON = { prefix, icons }
   if (aliases)
     data.aliases = aliases
