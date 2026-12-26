@@ -17,6 +17,7 @@ import {
 } from 'sketch-svg-match'
 import { createWorkerIndexer } from 'sketch-svg-match/worker'
 import { collections } from '../data'
+import { customSketchSet } from '../data/custom'
 import { staticPath } from '../env'
 import { loadCollection, loadSketchIndex, saveSketchIndex } from '../store/indexedDB'
 import { favoritedCollectionIds, isExcludedByLicense, isExcludedCollection } from '../store/localstorage'
@@ -75,12 +76,17 @@ let prebuiltIndex: SketchIndex | null = null
 const workerIndexer = createWorkerIndexer(() => new SketchWorker({ name: 'IconesSketchWorker' }))
 
 async function fetchCollectionIconifyJSON(id: string): Promise<IconifyJSONLike> {
-  const local = collections.find(c => c.id === id && c.custom)?.prepacked
-  if (local)
-    return local
   const mem = jsonCache.get(id)
   if (mem)
     return mem
+  const collection = collections.find(c => c.id === id)
+  if (!collection)
+    throw new Error('Unknown collection')
+  if (collection.custom && collection.prepacked) {
+    const normalized = customSketchSet(collection.prepacked)
+    jsonCache.set(id, normalized)
+    return normalized
+  }
 
   const cached = await loadCollection(id).catch(() => null)
   if (cached?.data?.icons) {

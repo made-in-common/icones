@@ -1,24 +1,27 @@
 import type { CustomSet } from '../data/custom'
 import { buildIcon } from 'iconify-icon'
-import { collections, reservedPrefixes } from '../data'
+import { reservedPrefixes } from '../data'
 import { parseCustomSet, visibleCustomIcons } from '../data/custom'
-import { customSets } from '../store/custom'
+import { customSets, localSets, notifyCustomSetsChanged } from '../store/custom'
 import { bags, excludedCollectionIds, favoritedCollectionIds, recentCollectionIds, recentIconIds } from '../store/localstorage'
 
 export function useCustomCollections() {
   const pending = shallowRef<CustomSet>()
-  const error = shallowRef<'invalid' | 'reserved' | 'storage' | ''>('')
+  const error = shallowRef<'aliases' | 'invalid' | 'reserved' | 'storage' | ''>('')
   const busy = shallowRef(false)
+  const visible = computed(() => pending.value
+    ? visibleCustomIcons(pending.value.data)
+    : {})
   const preview = computed(() => {
     if (!pending.value)
       return null
     const { data, name } = pending.value
-    const icons = Object.values(visibleCustomIcons(data))
+    const icons = Object.values(visible.value)
     return {
       name,
       prefix: data.prefix,
       count: icons.length,
-      update: collections.some(c => c.id === data.prefix),
+      update: localSets.has(data.prefix),
       samples: icons.slice(0, 5).map((icon) => {
         const { body, attributes } = buildIcon(icon)
         return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${attributes.viewBox}">${body}</svg>`)}`
@@ -39,8 +42,8 @@ export function useCustomCollections() {
       }
     }
     catch (e) {
-      error.value = e instanceof Error && e.message === 'reserved'
-        ? 'reserved'
+      error.value = e instanceof Error && (e.message === 'reserved' || e.message === 'aliases')
+        ? e.message
         : 'invalid'
     }
     finally {
@@ -71,10 +74,11 @@ export function useCustomCollections() {
       for (const list of [bags, recentIconIds]) {
         list.value = list.value.filter((key) => {
           const [prefix, icon] = key.split(':')
-          return prefix !== id || Boolean(set?.data.icons[icon] || set?.data.aliases?.[icon])
+          return prefix !== id || Boolean(set && Object.hasOwn(visible.value, icon))
         })
       }
       await nextTick()
+      notifyCustomSetsChanged()
       // Iconify has no unregister operation. Reset its cache and all derived search indexes.
       location.replace('/settings?tab=collections&filter=custom')
     }

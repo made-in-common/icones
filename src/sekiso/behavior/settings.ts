@@ -139,7 +139,7 @@ export const settings = defineBehavior({
     } as CollectionFilterCounts,
     importPreview: null as null | { name: string, prefix: string, count: number, update: boolean, samples: string[] },
     importBusy: false,
-    importError: '' as '' | 'invalid' | 'reserved' | 'storage',
+    importError: '' as '' | 'aliases' | 'invalid' | 'reserved' | 'storage',
     cachedCount: 0,
     canManageCache: true,
     theme: '',
@@ -550,7 +550,10 @@ export const settings = defineBehavior({
       attrs: state => ({
         disabled: state.importBusy ? '' : undefined,
       }),
-      press: ({ api }) => api.cancelImport(),
+      press: ({ api }) => {
+        api.cancelImport()
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-slot="settings-import-file"]')?.focus())
+      },
     }),
     'import-remove': slot<{ value: string, label: string }>({
       props: { value: 'key', label: 'string' },

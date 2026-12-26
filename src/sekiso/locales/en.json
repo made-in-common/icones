@@ -215,6 +215,7 @@
   "settings.import.delete": "Delete",
   "settings.import.remove": "Remove {name}",
   "settings.import.confirm": "Delete {name} from this browser?",
+  "settings.import.aliases": "Check alias parents. Alias chains must end at an icon within 32 steps.",
   "settings.import.invalid": "Invalid Iconify JSON or unsupported SVG. Check the prefix, icon names and static SVG shapes.",
   "settings.import.reserved": "This prefix is already in use by Icônes. Choose another prefix in your file.",
   "settings.import.storage": "Could not save changes. Check browser storage and reload to try again.",

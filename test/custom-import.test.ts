@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { addCollection, buildIcon } from 'iconify-icon'
 import { describe, expect, it, vi } from 'vitest'
-import { customIconSet, parseCustomSet, visibleCustomIcons } from '../src/data/custom'
+import { customIconSet, customSketchSet, parseCustomSet, visibleCustomIcons } from '../src/data/custom'
 import { compileIcon } from '../src/utils/icon-render'
 import { getIconSnippet } from '../src/utils/icons'
 import { getSvgSymbol } from '../src/utils/pack'
@@ -60,6 +60,15 @@ describe('custom SVG import', () => {
     expect(Object.keys(icons)).toEqual(['mirror', 'shifted'])
     expect(data.categories).toEqual({
       Shapes: ['mirror'],
+    })
+    const sketch = customSketchSet(data)
+    expect(Object.keys(sketch.icons)).toEqual(['mirror', 'shifted'])
+    expect(sketch.icons.mirror).toEqual({
+      body: buildIcon(icons.mirror).body,
+      left: 0,
+      top: 0,
+      width: 16,
+      height: 16,
     })
     expect(icons.mirror.hFlip).toBe(true)
     expect(buildIcon(icons.mirror).body).toContain('translate(8 8) scale(-1 1)')

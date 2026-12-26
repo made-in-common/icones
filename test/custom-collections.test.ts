@@ -81,6 +81,26 @@ describe('local Iconify collections', () => {
     expect(() => validate(input)).toThrow()
   })
 
+  it('bounds alias chains without limiting the number of siblings', () => {
+    const aliases: Record<string, { parent: string }> = {}
+    for (let i = 0; i < 32; i++) {
+      aliases[`a${i}`] = {
+        parent: i
+          ? `a${i - 1}`
+          : 'box',
+      }
+    }
+    aliases.sibling = { parent: 'box' }
+    expect(validate({ aliases }).data.aliases).toEqual(aliases)
+    aliases.extra = { parent: 'a31' }
+    expect(() => validate({ aliases })).toThrow('aliases')
+    expect(() => validate({
+      aliases: {
+        loop: { parent: 'loop' },
+      },
+    })).toThrow('aliases')
+  })
+
   it('rejects XML declarations and entities before parsing', () => {
     expect(() => cleanBody('<?xml version="1.0"?>')).toThrow('invalid')
     expect(() => cleanBody('<!DOCTYPE svg>')).toThrow('invalid')

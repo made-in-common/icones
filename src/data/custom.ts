@@ -2,6 +2,7 @@ import type { IconifyJSON } from 'iconify-icon'
 import { parseIconSet } from '@iconify/utils/lib/icon-set/parse'
 import { validateIconSet } from '@iconify/utils/lib/icon-set/validate'
 import { matchIconName } from '@iconify/utils/lib/icon/name'
+import { buildIcon } from 'iconify-icon'
 
 export interface CustomSet {
   name: string
@@ -67,8 +68,41 @@ export function customIconSet(data: IconifyJSON): IconifyJSON {
   return { prefix: data.prefix, icons }
 }
 
+// The sketch index reads only concrete SVG geometry, without Iconify transforms.
+export function customSketchSet(data: IconifyJSON): IconifyJSON {
+  const resolved = customIconSet(data)
+  for (const [name, icon] of Object.entries(resolved.icons)) {
+    const { body, viewBox: [left, top, width, height] } = buildIcon(icon)
+    resolved.icons[name] = { body, left, top, width, height }
+  }
+  return resolved
+}
+
+// Iconify constructs a complete ancestry list for every alias during validation.
+// Bound the walk before calling it, including for cycles and previously saved sets.
+export function hasBoundedAliases(aliases: unknown): boolean {
+  if (!aliases || typeof aliases !== 'object')
+    return true
+  const entries = aliases as Record<string, unknown>
+  for (let name of Object.keys(entries)) {
+    let depth = 0
+    while (Object.hasOwn(entries, name)) {
+      if (++depth > 32)
+        return false
+      const entry = entries[name]
+      if (!entry || typeof entry !== 'object' || !('parent' in entry) || typeof entry.parent !== 'string')
+        return false
+      name = entry.parent
+    }
+  }
+  return true
+}
+
 export function validateCustomSet(text: string, reserved: Set<string>): CustomSet {
-  const source = validateIconSet(JSON.parse(text))
+  const input = JSON.parse(text)
+  if (!hasBoundedAliases(input?.aliases))
+    throw new Error('aliases')
+  const source = validateIconSet(input)
   check(validId(source.prefix) && !source.provider && !Array.isArray(source.icons))
   if (reserved.has(source.prefix))
     throw new Error('reserved')
