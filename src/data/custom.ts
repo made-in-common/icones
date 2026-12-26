@@ -1,4 +1,5 @@
 import type { IconifyJSON } from 'iconify-icon'
+import { parseIconSet } from '@iconify/utils/lib/icon-set/parse'
 import { validateIconSet } from '@iconify/utils/lib/icon-set/validate'
 import { matchIconName } from '@iconify/utils/lib/icon/name'
 
@@ -43,6 +44,29 @@ export function cleanBody(body: string) {
   return Array.from(root.children, child => serialize(child, 0)).join('')
 }
 
+// Iconify resolves inherited visibility, dimensions, offsets and alias transforms.
+export function visibleCustomIcons(data: IconifyJSON) {
+  const icons: IconifyJSON['icons'] = {}
+  parseIconSet(data, (name, icon) => {
+    if (icon && !icon.hidden)
+      icons[name] = icon
+  })
+  return icons
+}
+
+// Scope after alias resolution, so a base icon and its mirror can share a sprite.
+// Imported markup uses double-quoted attributes and only local url(#...) references.
+export function customIconSet(data: IconifyJSON): IconifyJSON {
+  const icons = visibleCustomIcons(data)
+  for (const [name, icon] of Object.entries(icons)) {
+    if (!icon.body.includes(' id="') && !icon.body.includes('url(#'))
+      continue
+    const scope = `ic_${data.prefix}_${name}_`
+    icon.body = icon.body.replaceAll(' id="', ` id="${scope}`).replaceAll('url(#', `url(#${scope}`)
+  }
+  return { prefix: data.prefix, icons }
+}
+
 export function validateCustomSet(text: string, reserved: Set<string>): CustomSet {
   const source = validateIconSet(JSON.parse(text))
   check(validId(source.prefix) && !source.provider && !Array.isArray(source.icons))
@@ -51,7 +75,6 @@ export function validateCustomSet(text: string, reserved: Set<string>): CustomSe
 
   const { prefix, icons, aliases, categories } = source
   check(Object.keys(icons).every(validId))
-  check(Object.values(icons).some(icon => !icon.hidden))
   for (const [id, alias] of Object.entries(aliases ?? {}))
     check(validId(id) && !icons[id] && validId(alias.parent) && !('body' in alias))
   for (const item of [
@@ -81,11 +104,19 @@ export function validateCustomSet(text: string, reserved: Set<string>): CustomSe
   const data: IconifyJSON = { prefix, icons }
   if (aliases)
     data.aliases = aliases
-  if (categories)
-    data.categories = categories
   for (const key of ['width', 'height', 'left', 'top'] as const) {
     if (source[key] !== undefined)
       data[key] = source[key]
+  }
+  const visible = visibleCustomIcons(data)
+  check(Object.keys(visible).length)
+  if (categories) {
+    data.categories = Object.fromEntries(Object.entries(categories)
+      .map(([key, names]) => [
+        key,
+        names.filter(id => visible[id]),
+      ] as const)
+      .filter(([, names]) => names.length))
   }
   return { name, data }
 }

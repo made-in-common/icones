@@ -16,6 +16,7 @@ import { inProgress, progressMessage } from '../store/progress'
 import { humanFileSize } from '../utils/file-size'
 import { flushLoadedSubscribers, setPrepackedResolver } from '../utils/icon-render'
 import infoJSON from './collections-info.json'
+import { customIconSet } from './custom'
 import { getVariantCategories } from './variant-category'
 
 export const specialTabs = ['all', 'favorited', 'recent']
@@ -72,9 +73,10 @@ const custom: CollectionMeta[] = []
 for (const [id, { name, data, fileSize }] of localSets) {
   if (reservedPrefixes.has(id))
     continue
-  const icons = Object.keys(data.icons).filter(key => !data.icons[key].hidden)
+  const resolved = customIconSet(data)
+  const icons = Object.keys(resolved.icons)
   setCustomIconsLoader(() => null, id)
-  addCollection(data)
+  addCollection(resolved)
   const meta = {
     id,
     name,

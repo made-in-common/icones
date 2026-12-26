@@ -5,6 +5,7 @@ import type { PackType } from '../svg'
 import type { PackOperation, WorkerPackMessage } from './types'
 import { downloadZip } from 'client-zip'
 import { addCollection, setCustomIconsLoader } from 'iconify-icon'
+import { customIconSet } from '../../data/custom'
 import { getSvg, LoadIconSvgs, normalizeZipFleName, SvgToAstro, SvgToJSX, SvgToQwik, SvgToReactNative, SvgToSolid, SvgToSvelte, SvgToTSX, SvgToVue, toComponentName } from '../svg'
 
 globalThis.onmessage = async (event: MessageEvent<WorkerPackMessage<PackOperation>>) => {
@@ -18,7 +19,7 @@ globalThis.onmessage = async (event: MessageEvent<WorkerPackMessage<PackOperatio
     for (const set of collections) {
       if (set.custom && set.prepacked) {
         setCustomIconsLoader(() => null, set.id)
-        addCollection(set.prepacked)
+        addCollection(customIconSet(set.prepacked))
       }
     }
     if (isPackZipMessage(message)) {

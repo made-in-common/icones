@@ -1,7 +1,7 @@
 import type { CustomSet } from '../data/custom'
 import { buildIcon } from 'iconify-icon'
 import { collections, reservedPrefixes } from '../data'
-import { parseCustomSet } from '../data/custom'
+import { parseCustomSet, visibleCustomIcons } from '../data/custom'
 import { customSets } from '../store/custom'
 import { bags, excludedCollectionIds, favoritedCollectionIds, recentCollectionIds, recentIconIds } from '../store/localstorage'
 
@@ -13,14 +13,14 @@ export function useCustomCollections() {
     if (!pending.value)
       return null
     const { data, name } = pending.value
-    const icons = Object.values(data.icons).filter(icon => !icon.hidden)
+    const icons = Object.values(visibleCustomIcons(data))
     return {
       name,
       prefix: data.prefix,
       count: icons.length,
       update: collections.some(c => c.id === data.prefix),
       samples: icons.slice(0, 5).map((icon) => {
-        const { body, attributes } = buildIcon({ width: data.width ?? 16, height: data.height ?? 16, ...icon })
+        const { body, attributes } = buildIcon(icon)
         return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${attributes.viewBox}">${body}</svg>`)}`
       }),
     }
