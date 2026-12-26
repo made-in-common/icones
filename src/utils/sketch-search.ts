@@ -17,6 +17,7 @@ import {
 } from 'sketch-svg-match'
 import { createWorkerIndexer } from 'sketch-svg-match/worker'
 import { collections } from '../data'
+import { customSketchSet } from '../data/custom'
 import { staticPath } from '../env'
 import { loadCollection, loadSketchIndex, saveSketchIndex } from '../store/indexedDB'
 import { favoritedCollectionIds, isExcludedByLicense, isExcludedCollection } from '../store/localstorage'
@@ -78,6 +79,14 @@ async function fetchCollectionIconifyJSON(id: string): Promise<IconifyJSONLike> 
   const mem = jsonCache.get(id)
   if (mem)
     return mem
+  const collection = collections.find(c => c.id === id)
+  if (!collection)
+    throw new Error('Unknown collection')
+  if (collection.custom && collection.prepacked) {
+    const normalized = customSketchSet(collection.prepacked)
+    jsonCache.set(id, normalized)
+    return normalized
+  }
 
   const cached = await loadCollection(id).catch(() => null)
   if (cached?.data?.icons) {
@@ -120,7 +129,10 @@ export async function getCollectionSketchIndex(
     return existing
 
   const task = (async () => {
-    const stored = await loadSketchIndex(key)
+    const custom = collections.some(c => c.id === id && c.custom)
+    const stored = custom
+      ? undefined
+      : await loadSketchIndex(key)
     if (stored) {
       try {
         const index = deserializeIndex(stored)
@@ -136,7 +148,8 @@ export async function getCollectionSketchIndex(
     const buffer = await workerIndexer.build(json, { algorithm, includePrefix })
     const index = deserializeIndex(buffer)
     memoryCache.set(key, index)
-    void saveSketchIndex(key, buffer)
+    if (!custom)
+      void saveSketchIndex(key, buffer)
     return index
   })()
 

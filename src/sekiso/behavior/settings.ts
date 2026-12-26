@@ -8,7 +8,13 @@ import { createDraft } from './draft'
 export const SETTINGS_TABS = ['general', 'collections', 'licenses'] as const
 export type SettingsTab = (typeof SETTINGS_TABS)[number]
 
-export const COLLECTION_FILTERS = ['all', 'favorited', 'cached', 'hidden'] as const
+export const COLLECTION_FILTERS = [
+  'all',
+  'favorited',
+  'cached',
+  'custom',
+  'hidden',
+] as const
 export type CollectionFilter = (typeof COLLECTION_FILTERS)[number]
 
 export const LIST_TYPES = ['grid', 'list'] as const
@@ -26,6 +32,7 @@ export interface SettingsLicenseGroup {
 }
 
 export interface SettingsCollection {
+  custom?: boolean
   id: string
   name: string
   total?: number
@@ -46,6 +53,7 @@ export interface SettingsCategory {
 }
 
 export interface CollectionFilterCounts {
+  custom: number
   all: number
   favorited: number
   cached: number
@@ -123,11 +131,15 @@ export const settings = defineBehavior({
     tab: 'general' as SettingsTab,
     collectionFilter: 'all' as CollectionFilter,
     collectionCounts: {
+      custom: 0,
       all: 0,
       favorited: 0,
       cached: 0,
       hidden: 0,
     } as CollectionFilterCounts,
+    importPreview: null as null | { name: string, prefix: string, count: number, update: boolean, samples: string[] },
+    importBusy: false,
+    importError: '' as '' | 'aliases' | 'invalid' | 'reserved' | 'storage',
     cachedCount: 0,
     canManageCache: true,
     theme: '',
@@ -155,6 +167,10 @@ export const settings = defineBehavior({
     search: option.string(),
   },
   ports: {
+    pickFile: port<(file: File) => void>(),
+    saveImport: port<() => void>(),
+    cancelImport: port<() => void>(),
+    removeImport: port<(id: string) => void>(),
     setTab: port<(tab: SettingsTab) => void>(),
     setCollectionFilter: port<(filter: CollectionFilter) => void>(),
     setSearch: port<(search: string) => void>(),
@@ -188,6 +204,8 @@ export const settings = defineBehavior({
     parkedNameFormatDrafts: [] as readonly NameFormatDraft[],
     savingNameFormat: false,
     confirmReset: false,
+    removing: '',
+    restoreRemoveFocus: '',
   }),
   api: context => ({
     ...createDraft(context),
@@ -482,6 +500,94 @@ export const settings = defineBehavior({
     'reset-cancel': slot({
       present: state => state.confirmReset,
       press: ({ api }) => api.cancelReset(),
+    }),
+    'import-zone': slot({
+      on: {
+        dragover: event => event.preventDefault(),
+        drop: (event, { api }) => {
+          event.preventDefault()
+          const file = (event as DragEvent).dataTransfer?.files[0]
+          if (file)
+            api.pickFile(file)
+        },
+      },
+    }),
+    'import-status': slot({
+      attrs: () => ({ role: 'status' }),
+    }),
+    'import-file': slot<{ label: string }>({
+      props: { label: 'string' },
+      attrs: (state, part) => ({
+        'type': 'file',
+        'accept': '.json,application/json',
+        'aria-label': part.props.label,
+        'disabled': state.importBusy ? '' : undefined,
+      }),
+      on: {
+        change: (event, { api }) => {
+          const input = event.target as HTMLInputElement
+          const file = input.files?.[0]
+          input.value = ''
+          if (file)
+            api.pickFile(file)
+        },
+      },
+    }),
+    'import-sample': slot<{ src: string }>({
+      props: { src: 'string' },
+      attrs: (_, part) => ({ src: part.props.src, alt: '' }),
+    }),
+    'import-error': slot({
+      attrs: () => ({ role: 'alert' }),
+    }),
+    'import-save': slot({
+      attrs: state => ({
+        disabled: state.importBusy ? '' : undefined,
+      }),
+      press: ({ api }) => api.saveImport(),
+    }),
+    'import-cancel': slot({
+      attrs: state => ({
+        disabled: state.importBusy ? '' : undefined,
+      }),
+      press: ({ api }) => {
+        api.cancelImport()
+        requestAnimationFrame(() => document.querySelector<HTMLInputElement>('[data-slot="settings-import-file"]')?.focus())
+      },
+    }),
+    'import-remove': slot<{ value: string, label: string }>({
+      props: { value: 'key', label: 'string' },
+      attrs: (_, part) => ({ 'data-tooltip': part.props.label }),
+      bind: (el, { key, store }) => {
+        if (store.get().restoreRemoveFocus !== key)
+          return
+        const frame = requestAnimationFrame(() => {
+          (el as HTMLElement).focus()
+          store.set({ restoreRemoveFocus: '' })
+        })
+        return () => cancelAnimationFrame(frame)
+      },
+      press: ({ store, key }) => store.set({ removing: key, restoreRemoveFocus: '' }),
+    }),
+    'remove-confirm': slot<{ label: string }>({
+      props: { label: 'string' },
+      attrs: (_, part) => ({
+        'aria-label': part.props.label,
+        'data-tooltip': part.props.label,
+      }),
+      bind: (el) => {
+        const frame = requestAnimationFrame(() => (el as HTMLElement).focus())
+        return () => cancelAnimationFrame(frame)
+      },
+      press: ({ api, store }) => api.removeImport(store.get().removing),
+    }),
+    'remove-cancel': slot<{ label: string }>({
+      props: { label: 'string' },
+      attrs: (_, part) => ({
+        'aria-label': part.props.label,
+        'data-tooltip': part.props.label,
+      }),
+      press: ({ store }) => store.set({ restoreRemoveFocus: store.get().removing, removing: '' }),
     }),
     'search': slot({
       on: {

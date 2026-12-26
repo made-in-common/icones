@@ -104,6 +104,20 @@ export const settingsView = defineView(settings, {
     'reset': 'button.button',
     'reset-cancel': 'button.button',
     'reset-confirm': 'button.button',
+    'import-zone': 'div',
+    'import-label': 'label.button',
+    'import-status': 'div',
+    'import-samples': 'div',
+    'import-actions': 'div',
+    'import-file': 'input',
+    'import-error': 'p.caption',
+    'import-sample': 'img',
+    'import-save': 'button.button',
+    'import-cancel': 'button.button',
+    'remove-name': 'span',
+    'remove-confirm': 'button.icon-button',
+    'remove-cancel': 'button.icon-button',
+    'import-remove': 'button.icon-button',
     'collection-controls': 'div',
     'toolbar': 'div',
     'search': 'form.search',
@@ -145,6 +159,7 @@ export const settingsView = defineView(settings, {
     'visible': 'button.toggle',
   },
 }, ({ state, t }, s) => {
+  const [beforeName, afterName] = t('settings.import.confirm').split('{name}')
   const selectedLicenses = selectedLicenseCount(state)
   const totalLicenses = state.licenses.length
   const hasActiveFilter = state.draft.trim() !== '' || state.collectionFilter !== 'all'
@@ -542,10 +557,47 @@ export const settingsView = defineView(settings, {
             {state.tab === 'collections' && (
               <s.Panel data={{ tab: 'collections' }}>
                 <s.CollectionControls>
-                  <s.SectionHead>
+                  <s.ImportZone>
                     <s.Title>{t('settings.collections.title')}</s.Title>
+                    <s.ImportLabel>
+                      <Icon name="upload" />
+                      {t('settings.import.pick')}
+                      <s.ImportFile label={t('settings.import.file')} />
+                    </s.ImportLabel>
                     <s.Hint>{t('settings.collections.hint')}</s.Hint>
-                  </s.SectionHead>
+                    <s.ImportStatus>
+                      {state.importBusy && <s.Hint>{t('settings.import.busy')}</s.Hint>}
+                      {state.importPreview && (
+                        <>
+                          <s.OptionBody>
+                            <s.OptionName>{state.importPreview.name}</s.OptionName>
+                            <s.Hint>
+                              {t('settings.import.summary', {
+                                prefix: state.importPreview.prefix,
+                                count: String(state.importPreview.count),
+                              })}
+                            </s.Hint>
+                          </s.OptionBody>
+                          <s.ImportSamples>
+                            {state.importPreview.samples.map((src, index) => <s.ImportSample key={index} src={src} />)}
+                          </s.ImportSamples>
+                          <s.Hint>{t(state.importPreview.update ? 'settings.import.replaceHint' : 'settings.import.hint')}</s.Hint>
+                        </>
+                      )}
+                      {state.importError && <s.ImportError>{t(`settings.import.${state.importError}`)}</s.ImportError>}
+                      {(state.importPreview || state.importError) && (
+                        <s.ImportActions>
+                          <s.ImportCancel>{t('settings.reset.cancel')}</s.ImportCancel>
+                          {state.importPreview && (
+                            <s.ImportSave>
+                              <Icon name="check" />
+                              {t(state.importPreview.update ? 'settings.import.update' : 'settings.import.save')}
+                            </s.ImportSave>
+                          )}
+                        </s.ImportActions>
+                      )}
+                    </s.ImportStatus>
+                  </s.ImportZone>
 
                   <s.Toolbar>
                     <s.Search>
@@ -605,62 +657,94 @@ export const settingsView = defineView(settings, {
 
                           return (
                             <s.Row key={collection.id} data={{ excluded: collection.excluded, cached: collection.cached }}>
-                              <s.CollectionInfo>
-                                <s.Collection value={collection.id}>
-                                  {collection.name}
-                                </s.Collection>
-                                {(collection.total !== undefined || collection.size) && (
-                                  <s.CollectionMeta>
-                                    {collection.total !== undefined && collection.size
-                                      ? t('settings.collectionMeta', {
-                                          count: collection.total.toLocaleString('en-US'),
-                                          size: collection.size,
-                                        })
-                                      : collection.total !== undefined
-                                        ? t('settings.collectionMetaCount', {
-                                            count: collection.total.toLocaleString('en-US'),
-                                          })
-                                        : collection.size}
-                                  </s.CollectionMeta>
-                                )}
-                              </s.CollectionInfo>
+                              {state.removing === collection.id
+                                ? (
+                                    <>
+                                      <s.CollectionInfo>
+                                        <s.Hint>
+                                          {beforeName}
+                                          <s.RemoveName>{collection.name}</s.RemoveName>
+                                          {afterName}
+                                        </s.Hint>
+                                      </s.CollectionInfo>
+                                      <s.RowActions>
+                                        <s.RemoveCancel label={t('settings.reset.cancel')}>
+                                          <Icon name="clear" />
+                                        </s.RemoveCancel>
+                                        <s.RemoveConfirm label={t('settings.import.delete')}>
+                                          <Icon name="remove" />
+                                        </s.RemoveConfirm>
+                                      </s.RowActions>
+                                    </>
+                                  )
+                                : (
+                                    <>
+                                      <s.CollectionInfo>
+                                        <s.Collection value={collection.id}>
+                                          {collection.name}
+                                        </s.Collection>
+                                        {(collection.total !== undefined || collection.size) && (
+                                          <s.CollectionMeta>
+                                            {collection.total !== undefined && collection.size
+                                              ? t('settings.collectionMeta', {
+                                                  count: collection.total.toLocaleString('en-US'),
+                                                  size: collection.size,
+                                                })
+                                              : collection.total !== undefined
+                                                ? t('settings.collectionMetaCount', {
+                                                    count: collection.total.toLocaleString('en-US'),
+                                                  })
+                                                : collection.size}
+                                          </s.CollectionMeta>
+                                        )}
+                                      </s.CollectionInfo>
 
-                              <s.RowActions>
-                                <s.Download
-                                  value={collection.id}
-                                  cached={collection.cached}
-                                  downloading={collection.downloading}
-                                  label={downloadLabel}
-                                >
-                                  <Icon
-                                    name={collection.downloading
-                                      ? 'busy'
-                                      : collection.cached
-                                        ? 'cached'
-                                        : 'download'}
-                                  />
-                                </s.Download>
+                                      <s.RowActions>
+                                        {collection.custom
+                                          ? (
+                                              <s.ImportRemove value={collection.id} label={t('settings.import.remove', { name: collection.name })}>
+                                                <Icon name="remove" />
+                                              </s.ImportRemove>
+                                            )
+                                          : (
+                                              <s.Download
+                                                value={collection.id}
+                                                cached={collection.cached}
+                                                downloading={collection.downloading}
+                                                label={downloadLabel}
+                                              >
+                                                <Icon
+                                                  name={collection.downloading
+                                                    ? 'busy'
+                                                    : collection.cached
+                                                      ? 'cached'
+                                                      : 'download'}
+                                                />
+                                              </s.Download>
+                                            )}
 
-                                {!collection.excluded && (
-                                  <s.Favorite
-                                    value={collection.id}
-                                    pressed={collection.favorite}
-                                    label={t('settings.favorite', { name: collection.name })}
-                                  >
-                                    <Icon name={collection.favorite ? 'starred' : 'star'} />
-                                  </s.Favorite>
-                                )}
+                                        {!collection.excluded && (
+                                          <s.Favorite
+                                            value={collection.id}
+                                            pressed={collection.favorite}
+                                            label={t('settings.favorite', { name: collection.name })}
+                                          >
+                                            <Icon name={collection.favorite ? 'starred' : 'star'} />
+                                          </s.Favorite>
+                                        )}
 
-                                {!category.hidden && (
-                                  <s.Visible
-                                    value={collection.id}
-                                    pressed={!collection.excluded}
-                                    label={t('settings.show', { name: collection.name })}
-                                  >
-                                    <Icon name={collection.excluded ? 'hidden' : 'visible'} />
-                                  </s.Visible>
-                                )}
-                              </s.RowActions>
+                                        {!category.hidden && (
+                                          <s.Visible
+                                            value={collection.id}
+                                            pressed={!collection.excluded}
+                                            label={t('settings.show', { name: collection.name })}
+                                          >
+                                            <Icon name={collection.excluded ? 'hidden' : 'visible'} />
+                                          </s.Visible>
+                                        )}
+                                      </s.RowActions>
+                                    </>
+                                  )}
                             </s.Row>
                           )
                         })}

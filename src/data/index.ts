@@ -2,8 +2,9 @@ import type { IconifyJSON } from 'iconify-icon'
 import type { CollectionLicense } from '../utils/collection-license'
 import { notNullish } from '@antfu/utils'
 import { AsyncFzf } from 'fzf'
-import { addCollection } from 'iconify-icon'
+import { addCollection, setCustomIconsLoader } from 'iconify-icon'
 import { isLocalMode, staticPath } from '../env'
+import { localSets } from '../store/custom'
 import { clearCollections, deleteCollection, listCachedCollectionIds, loadCollection, saveCollection } from '../store/indexedDB'
 import {
   autoCacheFavorites,
@@ -12,8 +13,10 @@ import {
   recentCollectionIds,
 } from '../store/localstorage'
 import { inProgress, progressMessage } from '../store/progress'
+import { humanFileSize } from '../utils/file-size'
 import { flushLoadedSubscribers, setPrepackedResolver } from '../utils/icon-render'
 import infoJSON from './collections-info.json'
+import { customIconSet, hasBoundedAliases } from './custom'
 import { getVariantCategories } from './variant-category'
 
 export const specialTabs = ['all', 'favorited', 'recent']
@@ -33,6 +36,7 @@ export interface CollectionInfo {
   palette?: boolean | string
   total?: number
   size?: string
+  custom?: boolean
   prepacked?: IconifyJSON
   /**
    * The icon set was deprecated and is no longer available
@@ -60,11 +64,42 @@ const downloadingSet = new Set<string>()
 const localInstallInFlight = new Map<string, Promise<boolean>>()
 const downloadInFlight = new Map<string, Promise<boolean>>()
 
-export const collections = infoJSON.map(c => markRaw(Object.freeze(c as any as CollectionInfo)))
+const bundled = infoJSON.map(c => markRaw(Object.freeze(c as any as CollectionInfo)))
+export const reservedPrefixes = new Set([
+  ...specialTabs,
+  ...bundled.map(c => c.id),
+])
+const custom: CollectionMeta[] = []
+for (const [id, { name, data, fileSize }] of localSets) {
+  if (reservedPrefixes.has(id) || !hasBoundedAliases(data.aliases))
+    continue
+  const resolved = customIconSet(data)
+  const icons = Object.keys(resolved.icons)
+  setCustomIconsLoader(() => null, id)
+  addCollection(resolved)
+  const meta = {
+    id,
+    name,
+    category: 'Custom',
+    custom: true,
+    icons,
+    categories: data.categories,
+    total: icons.length,
+    size: humanFileSize(fileSize ?? new TextEncoder().encode(JSON.stringify(data)).byteLength),
+    sampleIcons: icons.slice(0, 6),
+    prepacked: data,
+  }
+  registerMeta(meta)
+  custom.push(meta)
+}
+export const collections: CollectionInfo[] = [
+  ...custom,
+  ...bundled,
+]
 const collectionMap = new Map(collections.map(c => [c.id, c]))
 const prepackedMap = new Map<string, IconifyJSON>()
 for (const collection of collections) {
-  if (collection.prepacked)
+  if (collection.prepacked && !collection.custom)
     prepackedMap.set(collection.id, collection.prepacked)
 }
 
@@ -140,7 +175,7 @@ export const recentCollections = computed(() => {
 export function isInstalled(id: string) {
   // Touch reactive ref so computeds re-run when a collection gets installed
   void installed.value
-  return installedSet.has(id)
+  return collectionMap.get(id)?.custom || installedSet.has(id)
 }
 export function isCached(id: string) {
   void installed.value
@@ -283,7 +318,7 @@ export async function tryInstallFromLocal(id: string) {
   if (isLocalMode)
     return true
 
-  if (installedSet.has(id))
+  if (isInstalled(id))
     return true
 
   const existing = localInstallInFlight.get(id)
@@ -314,7 +349,7 @@ export async function downloadAndInstall(id: string) {
   if (specialTabs.includes(id) || !collectionMap.has(id))
     return false
 
-  if (installedSet.has(id))
+  if (isInstalled(id))
     return true
 
   const existing = downloadInFlight.get(id)
@@ -386,7 +421,7 @@ export function cacheFavoritedCollections(): Promise<void> {
     while (favoriteCacheDirty) {
       favoriteCacheDirty = false
       const targets = Array.from(new Set([...favoritedCollectionIds.value].reverse()))
-        .filter(id => isCacheableFavorite(id) && !installed.value.includes(id))
+        .filter(id => isCacheableFavorite(id) && !isInstalled(id))
 
       if (!targets.length)
         continue
@@ -466,6 +501,8 @@ export function setupFavoriteCollectionAutoCache() {
 }
 
 export async function getCollectionMeta(id: string): Promise<CollectionMeta | null> {
+  if (!collectionMap.has(id))
+    return null
   let meta: CollectionMeta | undefined | null = loadedMetaMap.get(id)
   if (meta) {
     if (!variantsComputed.has(meta)) {
@@ -530,7 +567,10 @@ export async function getFullMeta() {
     const frozen = markRaw(Object.freeze(meta))
     loadedMetaMap.set(frozen.id, frozen)
   }
-  loadedMeta.value = markRaw(Object.freeze(full)) as CollectionMeta[]
+  loadedMeta.value = markRaw(Object.freeze([
+    ...custom,
+    ...full,
+  ])) as CollectionMeta[]
 
   return loadedMeta.value
 }
