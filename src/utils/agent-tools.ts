@@ -13,7 +13,7 @@ import { getCollectionLicenseId, resolveLicenseUrl } from './collection-license'
 import { resolveCollectionLinks } from './collection-links'
 import { arrayIntersection, arrayUnion } from './filters'
 import { isGraphViewSupported } from './icon-graph'
-import { getIconSnippet, SnippetMap } from './icons'
+import { getIconSnippet, requiresCollectionLoader, SnippetMap } from './icons'
 import { predictWords } from './predict'
 import { parseQueryList } from './query'
 import { encodeSketchStrokes, normalizeStrokesToUnit } from './sketch-query'
@@ -347,6 +347,8 @@ export async function getIcon({ id, format = 'svg', color }: { id: string, forma
   if (!ICON_FORMATS.includes(format))
     throw new Error(`Unknown format "${format}". Use one of: ${ICON_FORMATS.join(', ')}.`)
   const collection = findCollection(icon.split(':')[0])
+  if (collection.custom && requiresCollectionLoader(format))
+    throw new Error('This format requires a project loader for local collections. Use svg or a component format.')
   // `loadIcon()` of Iconify rejects with the icon name, when the icon does not exist or the network fails
   const code = await getIconSnippet(collections, icon, format, true, color || 'currentColor')
     .catch(() => undefined)
@@ -461,7 +463,7 @@ export function createAgentTools(router: Router): AgentTool[] {
         type: 'object',
         properties: {
           id: { type: 'string', description: 'Icon id in the "prefix:name" form, for example "mdi:home"' },
-          format: { type: 'string', enum: ICON_FORMATS, description: 'Output format, "svg" by default. "id" uses the selected visible icon name template, or the original Iconify ID when all templates are hidden.' },
+          format: { type: 'string', enum: ICON_FORMATS, description: 'Output format, "svg" by default. Local imports do not support unplugin, unocss or unocss-attributify. "id" uses the selected visible icon name template, or the original Iconify ID when all templates are hidden.' },
           color: { type: 'string', description: 'CSS color to replace "currentColor", for example "#ff0000"' },
         },
         required: ['id'],

@@ -91,6 +91,10 @@ export const SnippetMap: Record<string, Record<string, Snippet>> = {
   },
 }
 
+export function requiresCollectionLoader(type: string) {
+  return type === 'unplugin' || type === 'unocss' || type === 'unocss-attributify'
+}
+
 export async function getIconSnippet(
   collections: CollectionInfo[],
   icon: string,
@@ -100,12 +104,15 @@ export async function getIconSnippet(
 ): Promise<string | undefined> {
   if (!icon)
     return
+  const custom = collections.some(c => c.custom && icon.startsWith(`${c.id}:`))
+  if (custom && requiresCollectionLoader(type))
+    return
 
   let url = `${API_ENTRY}/${icon}.svg`
   if (color !== 'currentColor')
     url = `${url}?color=${encodeURIComponent(color)}`
 
-  if (['url', 'css', 'html'].includes(type) && collections.some(c => c.custom && icon.startsWith(`${c.id}:`))) {
+  if (custom && ['url', 'css', 'html'].includes(type)) {
     const svg = await getSvg(collections, icon, undefined, color)
     if (type === 'html')
       return svg

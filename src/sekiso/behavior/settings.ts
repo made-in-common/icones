@@ -205,6 +205,7 @@ export const settings = defineBehavior({
     savingNameFormat: false,
     confirmReset: false,
     removing: '',
+    restoreRemoveFocus: '',
   }),
   api: context => ({
     ...createDraft(context),
@@ -554,7 +555,16 @@ export const settings = defineBehavior({
     'import-remove': slot<{ value: string, label: string }>({
       props: { value: 'key', label: 'string' },
       attrs: (_, part) => ({ 'data-tooltip': part.props.label }),
-      press: ({ store, key }) => store.set({ removing: key }),
+      bind: (el, { key, store }) => {
+        if (store.get().restoreRemoveFocus !== key)
+          return
+        const frame = requestAnimationFrame(() => {
+          (el as HTMLElement).focus()
+          store.set({ restoreRemoveFocus: '' })
+        })
+        return () => cancelAnimationFrame(frame)
+      },
+      press: ({ store, key }) => store.set({ removing: key, restoreRemoveFocus: '' }),
     }),
     'remove-confirm': slot<{ label: string }>({
       props: { label: 'string' },
@@ -562,6 +572,10 @@ export const settings = defineBehavior({
         'aria-label': part.props.label,
         'data-tooltip': part.props.label,
       }),
+      bind: (el) => {
+        const frame = requestAnimationFrame(() => (el as HTMLElement).focus())
+        return () => cancelAnimationFrame(frame)
+      },
       press: ({ api, store }) => api.removeImport(store.get().removing),
     }),
     'remove-cancel': slot<{ label: string }>({
@@ -570,7 +584,7 @@ export const settings = defineBehavior({
         'aria-label': part.props.label,
         'data-tooltip': part.props.label,
       }),
-      press: ({ store }) => store.set({ removing: '' }),
+      press: ({ store }) => store.set({ restoreRemoveFocus: store.get().removing, removing: '' }),
     }),
     'search': slot({
       on: {
