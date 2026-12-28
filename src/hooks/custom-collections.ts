@@ -1,26 +1,26 @@
-import type { CustomSet } from '../data/custom'
+import type { PendingImport } from '../store/custom'
 import { reservedPrefixes } from '../data'
 import { parseCustomSet, scopeCustomIcon, visibleCustomIcons } from '../data/custom'
-import { customSets, localSets } from '../store/custom'
+import { commitCustomSet, previewCustomSet } from '../store/custom'
 import { bags, excludedCollectionIds, favoritedCollectionIds, recentCollectionIds, recentIconIds } from '../store/localstorage'
 
 export function useCustomCollections() {
-  const pending = shallowRef<CustomSet>()
-  const error = shallowRef<'aliases' | 'invalid' | 'reserved' | 'storage' | ''>('')
+  const pending = shallowRef<PendingImport>()
+  const error = shallowRef<'aliases' | 'conflict' | 'invalid' | 'reserved' | 'storage' | ''>('')
   const busy = shallowRef(false)
   const visible = computed(() => pending.value
-    ? visibleCustomIcons(pending.value.data)
+    ? visibleCustomIcons(pending.value.set.data)
     : {})
   const preview = computed(() => {
     if (!pending.value)
       return null
-    const { data, name } = pending.value
+    const { data, name } = pending.value.set
     const icons = Object.values(visible.value)
     return {
       name,
       prefix: data.prefix,
       count: icons.length,
-      update: localSets.has(data.prefix),
+      update: pending.value.revision !== undefined,
       samples: icons.slice(0, 5).map((icon, index) => scopeCustomIcon(icon, `ic_preview_${index}_`)),
     }
   })
@@ -32,9 +32,15 @@ export function useCustomCollections() {
     error.value = ''
     busy.value = true
     try {
-      pending.value = {
+      const set = {
         ...parseCustomSet(await file.text(), reservedPrefixes),
         fileSize: file.size,
+      }
+      try {
+        pending.value = await previewCustomSet(set)
+      }
+      catch {
+        error.value = 'storage'
       }
     }
     catch (e) {
@@ -50,27 +56,27 @@ export function useCustomCollections() {
   async function save(remove?: string) {
     if (busy.value)
       return
-    const set = remove ? undefined : pending.value
-    const id = remove ?? set?.data.prefix
+    const draft = remove ? undefined : pending.value
+    const id = remove ?? draft?.set.data.prefix
     if (!id || reservedPrefixes.has(id))
       return
     busy.value = true
     try {
-      if (set) {
-        if (preview.value?.update)
-          await customSets.put(set)
-        else
-          await customSets.add(set)
+      if (!await commitCustomSet(id, draft)) {
+        if (draft)
+          pending.value = undefined
+        error.value = 'conflict'
+        busy.value = false
+        return
       }
-      else {
-        await customSets.delete(id)
+      if (!draft) {
         for (const list of [excludedCollectionIds, favoritedCollectionIds, recentCollectionIds])
           list.value = list.value.filter(key => key !== id)
       }
       for (const list of [bags, recentIconIds]) {
         list.value = list.value.filter((key) => {
           const [prefix, icon] = key.split(':')
-          return prefix !== id || Boolean(set && Object.hasOwn(visible.value, icon))
+          return prefix !== id || Boolean(draft && Object.hasOwn(visible.value, icon))
         })
       }
       await nextTick()

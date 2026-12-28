@@ -1,11 +1,50 @@
 import type { CustomSet } from '../data/custom'
 import Dexie from 'dexie'
 
+export interface PendingImport {
+  set: CustomSet
+  revision?: string
+}
+
+type StoredSet = CustomSet & { revision?: string }
+
 // Separate from the disposable offline cache.
 const db = new Dexie('icones-custom')
 db.version(1).stores({ sets: 'data.prefix' })
-export const customSets = db.table<CustomSet, string>('sets')
-export const localSets = new Map<string, CustomSet>()
+const customSets = db.table<StoredSet, string>('sets')
+export const localSets = new Map<string, StoredSet>()
+
+// Older imports have no revision until their first replacement.
+function revision(set?: StoredSet) {
+  return set && (set.revision ?? JSON.stringify(set))
+}
+
+export async function previewCustomSet(set: CustomSet): Promise<PendingImport> {
+  const current = await customSets.get(set.data.prefix)
+  return {
+    set,
+    revision: revision(current),
+  }
+}
+
+export function commitCustomSet(id: string, pending?: PendingImport) {
+  // Compare against the import preview or the collection shown in the delete dialog.
+  const expected = pending
+    ? pending.revision
+    : revision(localSets.get(id))
+  return db.transaction('rw', customSets, async () => {
+    if (revision(await customSets.get(id)) !== expected)
+      return false
+    if (pending) {
+      const next = crypto.getRandomValues(new Uint32Array(4)).join('-')
+      await customSets.put({ ...pending.set, revision: next })
+    }
+    else {
+      await customSets.delete(id)
+    }
+    return true
+  })
+}
 
 export async function restoreCustomSets() {
   for (const set of await customSets.toArray())

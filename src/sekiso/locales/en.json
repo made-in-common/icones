@@ -218,6 +218,7 @@
   "settings.import.aliases": "Check alias parents. Alias chains must end at an icon within 32 steps.",
   "settings.import.invalid": "Invalid Iconify JSON or unsupported SVG. Check the prefix, icon names and static SVG shapes.",
   "settings.import.reserved": "This prefix is already in use by Icônes. Choose another prefix in your file.",
+  "settings.import.conflict": "This collection changed in another tab. Reload the page to review the latest version before trying again.",
   "settings.import.storage": "Could not save changes. Check browser storage and reload to try again.",
   "settings.filter.hidden": "Hidden",
   "settings.iconSize.hint": "Default display size of icons in collection grids.",

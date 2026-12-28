@@ -140,7 +140,7 @@ export const settings = defineBehavior({
     } as CollectionFilterCounts,
     importPreview: null as null | { name: string, prefix: string, count: number, update: boolean, samples: IconifyIcon[] },
     importBusy: false,
-    importError: '' as '' | 'aliases' | 'invalid' | 'reserved' | 'storage',
+    importError: '' as '' | 'aliases' | 'conflict' | 'invalid' | 'reserved' | 'storage',
     cachedCount: 0,
     canManageCache: true,
     theme: '',
