@@ -70,7 +70,7 @@ export function onIconRatioChange(listener: () => void): () => void {
   }
 }
 
-export function compileIcon(name: string, data: IconifyIcon): CompiledIcon {
+export function buildCompiledIcon(data: IconifyIcon): CompiledIcon {
   const width = data.width ?? 16
   const height = data.height ?? 16
   const ratio = width === height
@@ -89,10 +89,12 @@ export function compileIcon(name: string, data: IconifyIcon): CompiledIcon {
     : ` style="--icon-ratio:${ratio}"`
   const svgHtml = `<svg xmlns="http://www.w3.org/2000/svg"${xlink} aria-hidden="true" class="ic-svg" width="${wAttr}" height="1em"${ratioStyle} viewBox="${viewBox}">${built.body}</svg>`
 
-  const compiled: CompiledIcon = {
-    ratio,
-    svgHtml,
-  }
+  return { ratio, svgHtml }
+}
+
+export function compileIcon(name: string, data: IconifyIcon): CompiledIcon {
+  const compiled = buildCompiledIcon(data)
+  const { ratio } = compiled
   compiledCache.set(name, compiled)
   const prevRatio = ratioCache.get(name)
   ratioCache.set(name, ratio)
@@ -114,6 +116,12 @@ export function getCompiledIcon(name: string): CompiledIcon | null {
   return compileIcon(name, data)
 }
 
+export function createIconSvg(entry: CompiledIcon): SVGSVGElement | null {
+  const container = getParseContainer()
+  container.innerHTML = entry.svgHtml
+  return container.firstElementChild as SVGSVGElement | null
+}
+
 /**
  * Acquires a ready-to-append `<svg>` node for `name`, reusing an unmounted pooled node
  * or cloning a cached one to avoid HTML re-parsing.
@@ -130,9 +138,7 @@ export function acquireIconSvg(name: string, compiled?: CompiledIcon): SVGSVGEle
   const entry = compiled ?? getCompiledIcon(name)
   if (!entry)
     return null
-  const container = getParseContainer()
-  container.innerHTML = entry.svgHtml
-  const svg = container.firstElementChild as SVGSVGElement | null
+  const svg = createIconSvg(entry)
   if (!svg)
     return null
   nodePool.set(name, svg)
@@ -296,7 +302,7 @@ export function flushLoadedSubscribers() {
   }
 }
 
-export function mountIconIntoSlot(slot: HTMLElement, name: string, svg: SVGSVGElement, ratio: number) {
+export function mountIconIntoSlot(slot: HTMLElement, svg: SVGSVGElement, ratio: number) {
   slot.classList.remove('ic-pending')
   if (ratio !== 1)
     slot.style.setProperty('--icon-ratio', String(ratio))

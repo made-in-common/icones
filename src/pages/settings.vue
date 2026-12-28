@@ -58,7 +58,6 @@ import {
   toggleIconNameFormatVisibility,
   useCollectionIcons,
 } from '../store'
-import { setSettingsEditing } from '../store/custom'
 import { defaultIconNameFormats } from '../utils/case'
 import {
   getCollectionLicenseId,
@@ -292,7 +291,6 @@ const nameFormats = computed(() => {
 
 const options = computed(() => ({
   ...imports.value,
-  setSettingsEditing,
   tab: activeTab.value,
   collectionFilter: collectionFilter.value,
   collectionCounts: collectionCounts.value,

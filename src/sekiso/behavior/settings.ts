@@ -1,3 +1,4 @@
+import type { IconifyIcon } from 'iconify-icon'
 import type { IconNameFormat, IconNameFormatContent, IconNameFormatSaveResult } from '../../utils/case'
 import type { LicenseGroupId } from '../../utils/collection-license'
 import type { DetailDirection, DetailMode } from './detail'
@@ -137,7 +138,7 @@ export const settings = defineBehavior({
       cached: 0,
       hidden: 0,
     } as CollectionFilterCounts,
-    importPreview: null as null | { name: string, prefix: string, count: number, update: boolean, samples: string[] },
+    importPreview: null as null | { name: string, prefix: string, count: number, update: boolean, samples: IconifyIcon[] },
     importBusy: false,
     importError: '' as '' | 'aliases' | 'invalid' | 'reserved' | 'storage',
     cachedCount: 0,
@@ -167,7 +168,6 @@ export const settings = defineBehavior({
     search: option.string(),
   },
   ports: {
-    setSettingsEditing: port<(active: boolean) => void>(),
     pickFile: port<(file: File) => void>(),
     saveImport: port<() => void>(),
     cancelImport: port<() => void>(),
@@ -296,23 +296,7 @@ export const settings = defineBehavior({
     },
   }),
   slots: slot => ({
-    'root': slot({
-      bind: (_, { store, api }) => {
-        const sync = () => {
-          const state = store.get()
-          api.setSettingsEditing(Boolean(
-            state.nameFormatDraft || state.parkedNameFormatDrafts.length
-            || state.savingNameFormat || state.importBusy || state.importPreview,
-          ))
-        }
-        sync()
-        const unsubscribe = store.subscribe(sync)
-        return () => {
-          unsubscribe()
-          api.setSettingsEditing(false)
-        }
-      },
-    }),
+    'root': slot({}),
     'nav-tab': slot<{ value: SettingsTab }>({
       props: { value: 'key' },
       attrs: (state, part) => ({
@@ -549,10 +533,6 @@ export const settings = defineBehavior({
             api.pickFile(file)
         },
       },
-    }),
-    'import-sample': slot<{ src: string }>({
-      props: { src: 'string' },
-      attrs: (_, part) => ({ src: part.props.src, alt: '' }),
     }),
     'import-error': slot({
       attrs: () => ({ role: 'alert' }),

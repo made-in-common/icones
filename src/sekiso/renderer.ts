@@ -10,6 +10,7 @@ import CollectionSamples from '../components/CollectionSamples.vue'
 import DetailPreview from '../components/DetailPreview.vue'
 import FilterIcon from '../components/FilterIcon.vue'
 import HomeCollections from '../components/HomeCollections.vue'
+import Icon from '../components/Icon.vue'
 import IconGrid from '../components/IconGrid.vue'
 import NavbarSearch from '../components/NavbarSearch.vue'
 import SharedIcons from '../components/SharedIcons.vue'
@@ -30,6 +31,7 @@ import { createIconesApp, resolveTheme, themes } from './app'
 /** The framework-native components the views place by name, with `<Outlet>`. */
 const outlets = {
   'samples': CollectionSamples,
+  'icon': Icon,
   'filter-icon': FilterIcon,
   'search': NavbarSearch,
   'home-collections': HomeCollections,

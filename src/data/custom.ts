@@ -57,14 +57,17 @@ export function visibleCustomIcons(data: IconifyJSON) {
 
 // Scope after alias resolution, so a base icon and its mirror can share a sprite.
 // Imported markup uses double-quoted attributes and only local url(#...) references.
+export function scopeCustomIcon(icon: IconifyJSON['icons'][string], scope: string) {
+  if (!icon.body.includes(' id="') && !icon.body.includes('url(#'))
+    return icon
+  const body = icon.body.replaceAll(' id="', ` id="${scope}`).replaceAll('url(#', `url(#${scope}`)
+  return { ...icon, body }
+}
+
 export function customIconSet(data: IconifyJSON): IconifyJSON {
   const icons = visibleCustomIcons(data)
-  for (const [name, icon] of Object.entries(icons)) {
-    if (!icon.body.includes(' id="') && !icon.body.includes('url(#'))
-      continue
-    const scope = `ic_${data.prefix}_${name}_`
-    icon.body = icon.body.replaceAll(' id="', ` id="${scope}`).replaceAll('url(#', `url(#${scope}`)
-  }
+  for (const [name, icon] of Object.entries(icons))
+    icons[name] = scopeCustomIcon(icon, `ic_${data.prefix}_${name}_`)
   return { prefix: data.prefix, icons }
 }
 

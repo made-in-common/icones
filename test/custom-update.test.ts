@@ -13,7 +13,6 @@ vi.mock('../src/store/custom', () => ({
   localSets: new Map([
     ['studio', {}],
   ]),
-  notifyCustomSetsChanged: vi.fn(),
 }))
 vi.mock('../src/store/localstorage', () => ({
   bags: { value: [] },

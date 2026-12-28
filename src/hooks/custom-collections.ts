@@ -1,8 +1,7 @@
 import type { CustomSet } from '../data/custom'
-import { buildIcon } from 'iconify-icon'
 import { reservedPrefixes } from '../data'
-import { parseCustomSet, visibleCustomIcons } from '../data/custom'
-import { customSets, localSets, notifyCustomSetsChanged } from '../store/custom'
+import { parseCustomSet, scopeCustomIcon, visibleCustomIcons } from '../data/custom'
+import { customSets, localSets } from '../store/custom'
 import { bags, excludedCollectionIds, favoritedCollectionIds, recentCollectionIds, recentIconIds } from '../store/localstorage'
 
 export function useCustomCollections() {
@@ -22,10 +21,7 @@ export function useCustomCollections() {
       prefix: data.prefix,
       count: icons.length,
       update: localSets.has(data.prefix),
-      samples: icons.slice(0, 5).map((icon) => {
-        const { body, attributes } = buildIcon(icon)
-        return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${attributes.viewBox}">${body}</svg>`)}`
-      }),
+      samples: icons.slice(0, 5).map((icon, index) => scopeCustomIcon(icon, `ic_preview_${index}_`)),
     }
   })
 
@@ -78,7 +74,6 @@ export function useCustomCollections() {
         })
       }
       await nextTick()
-      notifyCustomSetsChanged()
       // Iconify has no unregister operation. Reset its cache and all derived search indexes.
       location.replace('/settings?tab=collections&filter=custom')
     }

@@ -1,5 +1,5 @@
 import type { icons as schemaIcons } from '../schema'
-import { defineView } from '@sekiso/core/view'
+import { defineView, Outlet } from '@sekiso/core/view'
 import { formatIconName, iconNameVariables, NAME_FORMAT_EXAMPLE } from '../../utils/case'
 import { UNKNOWN_LICENSE } from '../../utils/collection-license'
 import { DETAIL_DIRECTIONS, DETAIL_MODES } from '../behavior/detail'
@@ -111,7 +111,7 @@ export const settingsView = defineView(settings, {
     'import-actions': 'div',
     'import-file': 'input',
     'import-error': 'p.caption',
-    'import-sample': 'img',
+    'import-sample': 'span',
     'import-save': 'button.button',
     'import-cancel': 'button.button',
     'remove-name': 'span',
@@ -579,7 +579,11 @@ export const settingsView = defineView(settings, {
                             </s.Hint>
                           </s.OptionBody>
                           <s.ImportSamples>
-                            {state.importPreview.samples.map((src, index) => <s.ImportSample key={index} src={src} />)}
+                            {state.importPreview.samples.map((icon, index) => (
+                              <s.ImportSample key={index}>
+                                <Outlet name="icon" icon={icon} />
+                              </s.ImportSample>
+                            ))}
                           </s.ImportSamples>
                           <s.Hint>{t(state.importPreview.update ? 'settings.import.replaceHint' : 'settings.import.hint')}</s.Hint>
                         </>
