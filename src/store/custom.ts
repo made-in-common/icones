@@ -27,23 +27,31 @@ export async function previewCustomSet(set: CustomSet): Promise<PendingImport> {
   }
 }
 
-export function commitCustomSet(id: string, pending?: PendingImport) {
+export async function commitCustomSet(id: string, pending?: PendingImport) {
   // Compare against the import preview or the collection shown in the delete dialog.
   const expected = pending
     ? pending.revision
     : revision(localSets.get(id))
-  return db.transaction('rw', customSets, async () => {
+  const stored = pending && {
+    ...pending.set,
+    revision: crypto.getRandomValues(new Uint32Array(4)).join('-'),
+  }
+  const committed = await db.transaction('rw', customSets, async () => {
     if (revision(await customSets.get(id)) !== expected)
       return false
-    if (pending) {
-      const next = crypto.getRandomValues(new Uint32Array(4)).join('-')
-      await customSets.put({ ...pending.set, revision: next })
-    }
-    else {
+    if (stored)
+      await customSets.put(stored)
+    else
       await customSets.delete(id)
-    }
     return true
   })
+  if (!committed)
+    return false
+  if (stored)
+    localSets.set(id, stored)
+  else
+    localSets.delete(id)
+  return true
 }
 
 export async function restoreCustomSets() {

@@ -1,10 +1,11 @@
 import type { IconifyJSON } from 'iconify-icon'
 import type { CollectionLicense } from '../utils/collection-license'
+import type { CustomSet } from './custom'
 import { notNullish } from '@antfu/utils'
 import { AsyncFzf } from 'fzf'
-import { addCollection, setCustomIconsLoader } from 'iconify-icon'
+import { addCollection } from 'iconify-icon'
 import { isLocalMode, staticPath } from '../env'
-import { localSets } from '../store/custom'
+import { localSets, restoreCustomSets } from '../store/custom'
 import { clearCollections, deleteCollection, listCachedCollectionIds, loadCollection, saveCollection } from '../store/indexedDB'
 import {
   autoCacheFavorites,
@@ -14,9 +15,9 @@ import {
 } from '../store/localstorage'
 import { inProgress, progressMessage } from '../store/progress'
 import { humanFileSize } from '../utils/file-size'
-import { flushLoadedSubscribers, setPrepackedResolver } from '../utils/icon-render'
+import { clearIconCache, flushLoadedSubscribers, setPrepackedResolver } from '../utils/icon-render'
 import infoJSON from './collections-info.json'
-import { customIconSet, hasBoundedAliases } from './custom'
+import { customIcons, customIconSet, hasBoundedAliases } from './custom'
 import { getVariantCategories } from './variant-category'
 
 export const specialTabs = ['all', 'favorited', 'recent']
@@ -52,7 +53,7 @@ export interface CollectionMeta extends CollectionInfo {
   variants?: Record<string, string[]>
 }
 
-const loadedMeta = shallowRef<readonly CollectionMeta[]>([])
+const loadedMeta = shallowReactive<CollectionMeta[]>([])
 const loadedMetaMap = new Map<string, CollectionMeta>()
 const variantsComputed = new WeakSet<CollectionMeta>()
 const installed = shallowRef<string[]>([])
@@ -70,13 +71,17 @@ export const reservedPrefixes = new Set([
   ...bundled.map(c => c.id),
 ])
 const custom: CollectionMeta[] = []
-for (const [id, { name, data, fileSize }] of localSets) {
+export const collections = shallowReactive<CollectionInfo[]>([...bundled])
+const collectionMap = new Map(collections.map(c => [c.id, c]))
+export const categories = shallowReactive(Array.from(new Set(bundled.map(i => i.category).filter(notNullish))))
+
+function registerCustomSet({ name, data, fileSize }: CustomSet) {
+  const id = data.prefix
   if (reservedPrefixes.has(id) || !hasBoundedAliases(data.aliases))
-    continue
+    return
   const resolved = customIconSet(data)
   const icons = Object.keys(resolved.icons)
-  setCustomIconsLoader(() => null, id)
-  addCollection(resolved)
+  customIcons.set(id, resolved.icons)
   const meta = {
     id,
     name,
@@ -89,17 +94,58 @@ for (const [id, { name, data, fileSize }] of localSets) {
     sampleIcons: icons.slice(0, 6),
     prepacked: data,
   }
-  registerMeta(meta)
-  custom.push(meta)
+  loadedMetaMap.set(id, Object.freeze(meta))
+  collectionMap.set(id, meta)
+  return meta
 }
-export const collections: CollectionInfo[] = [
-  ...custom,
-  ...bundled,
-]
-const collectionMap = new Map(collections.map(c => [c.id, c]))
+
+// Only lookups for unknown prefixes need to wait for IndexedDB.
+export const customSetsReady = restoreCustomSets().then(() => {
+  for (const set of localSets.values()) {
+    const meta = registerCustomSet(set)
+    if (meta)
+      custom.push(meta)
+  }
+  if (custom.length) {
+    loadedMeta.unshift(...custom)
+    categories.unshift('Custom')
+    collections.unshift(...custom)
+    flushLoadedSubscribers()
+  }
+}).catch((error) => {
+  console.warn('Could not restore local collections', error)
+})
+
+export function syncCustomSet(id: string) {
+  if (reservedPrefixes.has(id))
+    return
+  const index = custom.findIndex(c => c.id === id)
+  if (index >= 0) {
+    clearIconCache(id, custom[index].icons)
+    customIcons.delete(id)
+    collectionMap.delete(id)
+    loadedMetaMap.delete(id)
+  }
+  const set = localSets.get(id)
+  const meta = set && registerCustomSet(set)
+  const start = Math.max(0, index)
+  const count = Number(index >= 0)
+  const items = meta
+    ? [meta]
+    : []
+  custom.splice(start, count, ...items)
+  loadedMeta.splice(start, count, ...items)
+  collections.splice(start, count, ...items)
+  if (custom.length && categories[0] !== 'Custom')
+    categories.unshift('Custom')
+  else if (!custom.length && categories[0] === 'Custom')
+    categories.shift()
+  flushLoadedSubscribers()
+}
+
 const prepackedMap = new Map<string, IconifyJSON>()
-for (const collection of collections) {
-  if (collection.prepacked && !collection.custom)
+for (const collection of bundled) {
+  if (collection.prepacked)
     prepackedMap.set(collection.id, collection.prepacked)
 }
 
@@ -116,8 +162,6 @@ export function ensurePrepacked(prefix: string) {
 
 setPrepackedResolver(ensurePrepacked)
 export const enabledCollections = computed(() => collections.filter(c => !isExcludedCollection(c)))
-
-export const categories = Array.from(new Set(collections.map(i => i.category).filter(notNullish)))
 
 export const categorySearch = ref('')
 
@@ -187,7 +231,7 @@ export function isDownloading(id: string) {
   return downloadingSet.has(id)
 }
 export function isMetaLoaded(id: string) {
-  void loadedMeta.value
+  void loadedMeta.length
   return loadedMetaMap.has(id)
 }
 
@@ -267,10 +311,7 @@ function registerMeta(meta: CollectionMeta) {
     return
   const frozen = markRaw(Object.freeze(meta))
   loadedMetaMap.set(frozen.id, frozen)
-  loadedMeta.value = [
-    ...loadedMeta.value,
-    frozen,
-  ]
+  loadedMeta.push(frozen)
 }
 
 function buildMetaFromCollectionData(id: string, data: IconifyJSON): CollectionMeta | null {
@@ -502,6 +543,8 @@ export function setupFavoriteCollectionAutoCache() {
 
 export async function getCollectionMeta(id: string): Promise<CollectionMeta | null> {
   if (!collectionMap.has(id))
+    await customSetsReady
+  if (!collectionMap.has(id))
     return null
   let meta: CollectionMeta | undefined | null = loadedMetaMap.get(id)
   if (meta) {
@@ -558,19 +601,16 @@ export async function getIconCategories(icon: string): Promise<string[]> {
     .map(([category]) => category)
 }
 
-export async function getFullMeta() {
-  if (loadedMeta.value.length === collections.length)
-    return loadedMeta.value
+export async function getFullMeta(): Promise<readonly CollectionMeta[]> {
+  if (loadedMeta.length === collections.length)
+    return loadedMeta
 
   const full: CollectionMeta[] = await fetch(`${staticPath}/collections-meta.json`).then(r => r.json())
   for (const meta of full) {
     const frozen = markRaw(Object.freeze(meta))
     loadedMetaMap.set(frozen.id, frozen)
   }
-  loadedMeta.value = markRaw(Object.freeze([
-    ...custom,
-    ...full,
-  ])) as CollectionMeta[]
+  loadedMeta.splice(0, loadedMeta.length, ...custom, ...full)
 
-  return loadedMeta.value
+  return loadedMeta
 }

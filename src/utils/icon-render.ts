@@ -1,7 +1,8 @@
 import type { IconifyIcon } from 'iconify-icon'
-import { buildIcon, getIcon, loadIcons } from 'iconify-icon'
+import { buildIcon, loadIcons } from 'iconify-icon'
 import { LRUCache } from 'lru-cache'
 import { isBundledIcon } from '../data/bundled'
+import { lookupIcon } from '../data/custom'
 
 export interface CompiledIcon {
   ratio: number
@@ -26,12 +27,12 @@ export function setPrepackedResolver(resolver: (prefix: string) => void) {
 }
 
 function resolveIconData(name: string): IconifyIcon | null {
-  let data = getIcon(name)
+  let data = lookupIcon(name)
   if (!data && prepackedResolver) {
     const colon = name.indexOf(':')
     if (colon > 0) {
       prepackedResolver(name.slice(0, colon))
-      data = getIcon(name)
+      data = lookupIcon(name)
     }
   }
   return data ?? null
@@ -193,11 +194,20 @@ export function acquireIconSvgsBatch(names: string[]): (SVGSVGElement | null)[] 
   return result
 }
 
+export function clearIconCache(prefix: string, names: string[]) {
+  for (const name of names) {
+    const id = `${prefix}:${name}`
+    nodePool.delete(id)
+    compiledCache.delete(id)
+    ratioCache.delete(id)
+  }
+}
+
 export function releaseIconSvg(name: string, svg: SVGSVGElement | null | undefined) {
   if (!svg)
     return
   mountedNodes.delete(svg)
-  if (!nodePool.has(name))
+  if (!nodePool.has(name) && compiledCache.has(name))
     nodePool.set(name, svg)
 }
 

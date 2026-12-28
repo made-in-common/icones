@@ -6,6 +6,7 @@ import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import routes from '~pages'
 import App from './App.vue'
+import { customSetsReady } from './data'
 import { basePath } from './env'
 import { useSekiso } from './sekiso/renderer'
 /* eslint-enable perfectionist/sort-imports */
@@ -47,5 +48,5 @@ app.use(router)
 
 // Tools for AI agents in the browser, see `src/utils/agent-tools.ts`
 if ('modelContext' in document || 'modelContext' in navigator)
-  import('./utils/agent-tools').then(({ registerAgentTools }) => registerAgentTools(router))
+  customSetsReady.then(() => import('./utils/agent-tools')).then(({ registerAgentTools }) => registerAgentTools(router))
 app.mount('#app')

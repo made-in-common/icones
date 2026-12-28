@@ -2,7 +2,7 @@ import type { IconifyJSON } from 'iconify-icon'
 import { parseIconSet } from '@iconify/utils/lib/icon-set/parse'
 import { validateIconSet } from '@iconify/utils/lib/icon-set/validate'
 import { matchIconName } from '@iconify/utils/lib/icon/name'
-import { buildIcon } from 'iconify-icon'
+import { buildIcon, getIcon } from 'iconify-icon'
 
 export interface CustomSet {
   name: string
@@ -62,6 +62,20 @@ export function scopeCustomIcon(icon: IconifyJSON['icons'][string], scope: strin
     return icon
   const body = icon.body.replaceAll(' id="', ` id="${scope}`).replaceAll('url(#', `url(#${scope}`)
   return { ...icon, body }
+}
+
+// Iconify's global registry cannot remove icons. Keep imports replaceable by prefix.
+export const customIcons = new Map<string, IconifyJSON['icons']>()
+
+export function lookupIcon(id: string) {
+  const colon = id.indexOf(':')
+  const icons = customIcons.get(id.slice(0, colon))
+  if (!icons)
+    return getIcon(id)
+  const name = id.slice(colon + 1)
+  return Object.hasOwn(icons, name)
+    ? icons[name]
+    : null
 }
 
 export function customIconSet(data: IconifyJSON): IconifyJSON {

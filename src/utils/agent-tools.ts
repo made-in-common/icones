@@ -143,6 +143,11 @@ export async function getCollection({ id }: { id: string }) {
 let allIconIds: Promise<string[]> | undefined
 let allIconIdsWithDeprecated: Promise<string[]> | undefined
 
+watch(() => collections.slice(), () => {
+  allIconIds = undefined
+  allIconIdsWithDeprecated = undefined
+}, { flush: 'sync' })
+
 function findGroupIcons(groups: Record<string, string[]> | undefined, query: string): string[] {
   if (!groups)
     return []

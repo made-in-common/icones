@@ -73,9 +73,20 @@ const SKETCH_ALGORITHMS: readonly SketchAlgorithm[] = [
   'dhash',
 ]
 
-const imports = useCustomCollections()
 const route = useRoute()
 const router = useRouter()
+const imports = useCustomCollections(() => {
+  if (route.path === '/settings') {
+    void router.replace({
+      query: {
+        ...route.query,
+        tab: 'collections',
+        filter: 'custom',
+        q: undefined,
+      },
+    })
+  }
+})
 
 onMounted(() => {
   void syncCachedCollections()

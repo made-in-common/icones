@@ -3,7 +3,7 @@ import type { Component } from 'vue'
 import type { Router } from 'vue-router'
 import type { UiIconName } from '../utils/collection-icons'
 import { Sekiso } from '@sekiso/vue'
-import { getIcon, loadIcons } from 'iconify-icon'
+import { loadIcons } from 'iconify-icon'
 import { h, shallowRef, watchEffect } from 'vue'
 import BagIcons from '../components/BagIcons.vue'
 import CollectionSamples from '../components/CollectionSamples.vue'
@@ -19,6 +19,7 @@ import SketchPad from '../components/SketchPad.vue'
 import SnippetCode from '../components/SnippetCode.vue'
 import { ensurePrepacked, isInstalled } from '../data'
 import { isBundledIcon } from '../data/bundled'
+import { lookupIcon } from '../data/custom'
 import { DEFAULT_THEME, themeColor, themeName, themeScheme, useCollectionIcons, useCurrentCollection } from '../store'
 import {
   buildUiIconSvg,
@@ -61,7 +62,7 @@ function collectLoadedOverrides(
     const colon = iconId.indexOf(':')
     if (colon > 0)
       ensurePrepacked(iconId.slice(0, colon))
-    const data = getIcon(iconId)
+    const data = lookupIcon(iconId)
     if (data) {
       const svg = buildUiIconSvg(data)
       if (svg)

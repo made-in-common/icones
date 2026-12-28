@@ -71,6 +71,21 @@ export type SketchIndexSource = SketchIndex | readonly SketchIndex[]
 const memoryCache = new Map<string, SketchIndex>()
 const jsonCache = new Map<string, IconifyJSONLike>()
 const inFlight = new Map<string, Promise<SketchIndex>>()
+// A replacement can keep the prefix and icon names while changing every shape.
+watch(() => collections.filter(c => c.custom), (current, previous) => {
+  for (const set of previous) {
+    if (current.includes(set))
+      continue
+    jsonCache.delete(set.id)
+    for (const cache of [memoryCache, inFlight]) {
+      for (const key of cache.keys()) {
+        if (key.startsWith(`${CACHE_VERSION}:${set.id}:`))
+          cache.delete(key)
+      }
+    }
+  }
+}, { flush: 'sync' })
+
 let prebuiltChecked = false
 let prebuiltIndex: SketchIndex | null = null
 
@@ -120,6 +135,9 @@ export async function getCollectionSketchIndex(
   algorithm: SketchAlgorithm = 'hybrid',
   includePrefix = false,
 ): Promise<SketchIndex> {
+  const collection = collections.find(c => c.id === id)
+  if (!collection)
+    throw new Error('Unknown collection')
   const key = cacheKey(id, algorithm, includePrefix)
   const mem = memoryCache.get(key)
   if (mem)
@@ -136,7 +154,8 @@ export async function getCollectionSketchIndex(
       ...bare,
       ids: bare.ids.map(name => `${id}:${name}`),
     }
-    memoryCache.set(key, prefixed)
+    if (!collection.custom || collections.includes(collection))
+      memoryCache.set(key, prefixed)
     return prefixed
   }
 
@@ -145,7 +164,7 @@ export async function getCollectionSketchIndex(
     return existing
 
   const task = (async () => {
-    const custom = collections.some(c => c.id === id && c.custom)
+    const custom = collection.custom
     const stored = custom
       ? undefined
       : await loadSketchIndex(key)
@@ -163,7 +182,8 @@ export async function getCollectionSketchIndex(
     const json = await fetchCollectionIconifyJSON(id)
     const buffer = await workerIndexer.build(json, { algorithm, includePrefix })
     const index = deserializeIndex(buffer)
-    memoryCache.set(key, index)
+    if (!custom || collections.includes(collection))
+      memoryCache.set(key, index)
     if (!custom)
       void saveSketchIndex(key, buffer)
     return index
@@ -174,7 +194,8 @@ export async function getCollectionSketchIndex(
     return await task
   }
   finally {
-    inFlight.delete(key)
+    if (inFlight.get(key) === task)
+      inFlight.delete(key)
   }
 }
 

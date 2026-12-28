@@ -576,7 +576,10 @@ export const settings = defineBehavior({
         const frame = requestAnimationFrame(() => (el as HTMLElement).focus())
         return () => cancelAnimationFrame(frame)
       },
-      press: ({ api, store }) => api.removeImport(store.get().removing),
+      press: ({ api, store }) => {
+        api.removeImport(store.get().removing)
+        store.set({ removing: '' })
+      },
     }),
     'remove-cancel': slot<{ label: string }>({
       props: { label: 'string' },

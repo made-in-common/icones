@@ -1,10 +1,10 @@
 import type { PendingImport } from '../store/custom'
-import { reservedPrefixes } from '../data'
+import { customSetsReady, reservedPrefixes, syncCustomSet } from '../data'
 import { parseCustomSet, scopeCustomIcon, visibleCustomIcons } from '../data/custom'
 import { commitCustomSet, previewCustomSet } from '../store/custom'
 import { bags, excludedCollectionIds, favoritedCollectionIds, recentCollectionIds, recentIconIds } from '../store/localstorage'
 
-export function useCustomCollections() {
+export function useCustomCollections(onImported?: () => void) {
   const pending = shallowRef<PendingImport>()
   const error = shallowRef<'aliases' | 'conflict' | 'invalid' | 'reserved' | 'storage' | ''>('')
   const busy = shallowRef(false)
@@ -62,11 +62,11 @@ export function useCustomCollections() {
       return
     busy.value = true
     try {
+      await customSetsReady
       if (!await commitCustomSet(id, draft)) {
         if (draft)
           pending.value = undefined
         error.value = 'conflict'
-        busy.value = false
         return
       }
       if (!draft) {
@@ -79,12 +79,15 @@ export function useCustomCollections() {
           return prefix !== id || Boolean(draft && Object.hasOwn(visible.value, icon))
         })
       }
-      await nextTick()
-      // Iconify has no unregister operation. Reset its cache and all derived search indexes.
-      location.replace('/settings?tab=collections&filter=custom')
+      syncCustomSet(id)
+      pending.value = undefined
+      if (draft)
+        onImported?.()
     }
     catch {
       error.value = 'storage'
+    }
+    finally {
       busy.value = false
     }
   }

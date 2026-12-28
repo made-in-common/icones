@@ -1,5 +1,6 @@
 import type { CollectionInfo } from '../../data'
-import { buildIcon, getIcon, loadIcon } from 'iconify-icon'
+import { buildIcon, loadIcon } from 'iconify-icon'
+import { lookupIcon } from '../../data/custom'
 
 export const API_ENTRY = 'https://api.iconify.design'
 
@@ -30,7 +31,7 @@ export async function getSvgLocal(
   color = 'currentColor',
 ) {
   // Only an explicit bundled collection may trigger Iconify's network loader.
-  const data = getIcon(icon) ?? (canLoadRemote(collections, icon)
+  const data = lookupIcon(icon) ?? (canLoadRemote(collections, icon)
     ? await loadIcon(icon)
     : null)
   if (!data)

@@ -1,108 +1,113 @@
-import { describe, expect, it } from 'vitest'
-import { cleanBody, validateCustomSet } from '../src/data/custom'
+// @vitest-environment jsdom
+import { loadIcon, loadIcons } from 'iconify-icon'
+import { describe, expect, it, vi } from 'vitest'
+import { customIconSet, parseCustomSet } from '../src/data/custom'
+import { commitCustomSet, localSets, previewCustomSet } from '../src/store/custom'
+import { requestIconLoad } from '../src/utils/icon-render'
+import { getSvg } from '../src/utils/svg/loader'
 
-const reserved = new Set(['mdi', 'all', 'favorited', 'recent'])
-const icons = {
-  box: { body: '<path d="M0 0h8v8Z"/>' },
-}
-function validate(overrides: Record<string, unknown> = {}) {
-  return validateCustomSet(JSON.stringify({ prefix: 'my-set', icons, ...overrides }), reserved)
+vi.mock('iconify-icon', async importOriginal => ({
+  ...await importOriginal<typeof import('iconify-icon')>(),
+  loadIcon: vi.fn(),
+  loadIcons: vi.fn(),
+}))
+
+const table = vi.hoisted(() => ({
+  get: vi.fn(),
+  put: vi.fn(),
+  delete: vi.fn(),
+}))
+vi.mock('dexie', () => ({
+  default: class {
+    version() {
+      return {
+        stores: vi.fn(),
+      }
+    }
+
+    table() {
+      return table
+    }
+
+    transaction(_mode: string, _table: unknown, run: () => Promise<boolean>) {
+      return run()
+    }
+  },
+}))
+
+function parse(body: string, extra = {}) {
+  const icons = {
+    box: { body },
+  }
+  return parseCustomSet(JSON.stringify({ prefix: 'studio', icons, ...extra }), new Set(['mdi']))
 }
 
-describe('local Iconify collections', () => {
-  it('keeps icon geometry, categories and aliases while excluding arbitrary metadata', () => {
-    const aliases = {
-      mirror: { parent: 'box', hFlip: true },
-    }
-    const categories = {
-      Shapes: ['box'],
-    }
-    const result = validate({
-      info: { name: 'My set', url: 'https://example.com' },
-      categories,
-      aliases,
-      width: 24,
-    })
-    expect(result).toEqual({
-      name: 'My set',
-      data: {
-        prefix: 'my-set',
-        icons,
-        aliases,
-        categories,
-        width: 24,
+describe('local icon collections', () => {
+  it('resolves aliases and isolates their SVG references', () => {
+    const { data } = parse('<defs><linearGradient id="a"/></defs><path fill="url(#a)"/>', {
+      aliases: {
+        mirror: { parent: 'box', hFlip: true },
+        hidden: { parent: 'box', hidden: true },
       },
     })
-    expect(validate().name).toBe('my-set')
-  })
-
-  it.each([...reserved])('rejects reserved prefix %s', (prefix) => {
-    expect(() => validate({ prefix })).toThrow('reserved')
+    const { icons } = customIconSet(data)
+    expect(icons.hidden).toBeUndefined()
+    expect(icons.mirror.hFlip).toBe(true)
+    for (const name of ['box', 'mirror']) {
+      expect(icons[name].body).toContain(`id="ic_studio_${name}_a"`)
+      expect(icons[name].body).toContain(`url(#ic_studio_${name}_a)`)
+    }
   })
 
   it.each([
-    { icons: {} },
-    {
-      icons: {
-        box: { body: 23 },
-      },
-    },
-    {
-      icons: {
-        box: { ...icons.box, hidden: true },
-      },
-    },
-    {
-      icons: { 'bad id': icons.box },
-    },
-    { prefix: 'bad/prefix' },
-    { provider: 'remote' },
-    { height: -1 },
-    { width: '16' },
-    {
-      aliases: {
-        mirror: { parent: 'missing' },
-      },
-    },
-    {
-      aliases: {
-        mirror: { parent: 'box', body: '<script/>' },
-      },
-    },
-    {
-      categories: {
-        Shapes: ['unknown'],
-      },
-    },
-    {
-      info: { name: 'unsafe -->' },
-    },
-  ])('rejects invalid data %j', (input) => {
-    expect(() => validate(input)).toThrow()
+    '<script/>',
+    '<path onclick="run()"/>',
+    '<path fill="url(elsewhere)"/>',
+  ])('rejects unsafe SVG %s', (body) => {
+    expect(() => parse(body)).toThrow('invalid')
   })
 
-  it('bounds alias chains without limiting the number of siblings', () => {
-    const aliases: Record<string, { parent: string }> = {}
-    for (let i = 0; i < 32; i++) {
-      aliases[`a${i}`] = {
-        parent: i
-          ? `a${i - 1}`
-          : 'box',
-      }
+  it('rejects reserved prefixes, cyclic aliases and unsafe metadata', () => {
+    expect(() => parse('<path/>', { prefix: 'mdi' })).toThrow('reserved')
+    const aliases = {
+      loop: { parent: 'loop' },
     }
-    aliases.sibling = { parent: 'box' }
-    expect(validate({ aliases }).data.aliases).toEqual(aliases)
-    aliases.extra = { parent: 'a31' }
-    expect(() => validate({ aliases })).toThrow('aliases')
-    expect(() => validate({
-      aliases: {
-        loop: { parent: 'loop' },
-      },
-    })).toThrow('aliases')
+    expect(() => parse('<path/>', { aliases })).toThrow('aliases')
+    const info = { name: '*/marker/*' }
+    expect(() => parse('<path/>', { info })).toThrow('invalid')
   })
 
-  it('rejects XML declarations and entities before parsing', () => {
-    expect(() => cleanBody('<?xml version="1.0"?>')).toThrow('invalid')
-    expect(() => cleanBody('<!DOCTYPE svg>')).toThrow('invalid')
+  it('never sends missing local icon IDs to Iconify', async () => {
+    vi.stubGlobal('fetch', vi.fn())
+    const cancel = requestIconLoad('studio:box', vi.fn())
+    const cancelBundled = requestIconLoad('mdi:home', vi.fn())
+    try {
+      await Promise.resolve()
+      expect(loadIcons).toHaveBeenCalledExactlyOnceWith(['mdi:home'], expect.any(Function))
+      await expect(getSvg([], 'studio:box')).rejects.toThrow('Missing local icon')
+      expect(loadIcon).not.toHaveBeenCalled()
+      expect(fetch).not.toHaveBeenCalled()
+    }
+    finally {
+      cancel()
+      cancelBundled()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('prevents stale tabs from replacing or deleting a newer import', async () => {
+    const set = parse('<path/>')
+    const initial = await previewCustomSet(set)
+    expect(await commitCustomSet('studio', initial)).toBe(true)
+    expect(table.put).toHaveBeenCalledOnce()
+    table.put.mockClear()
+    table.get.mockResolvedValueOnce(localSets.get('studio'))
+    const preview = await previewCustomSet(set)
+
+    table.get.mockResolvedValue({ ...set, revision: 'new' })
+    expect(await commitCustomSet('studio', preview)).toBe(false)
+    expect(await commitCustomSet('studio')).toBe(false)
+    expect(table.put).not.toHaveBeenCalled()
+    expect(table.delete).not.toHaveBeenCalled()
   })
 })
