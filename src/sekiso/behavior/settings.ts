@@ -167,6 +167,7 @@ export const settings = defineBehavior({
     search: option.string(),
   },
   ports: {
+    setSettingsEditing: port<(active: boolean) => void>(),
     pickFile: port<(file: File) => void>(),
     saveImport: port<() => void>(),
     cancelImport: port<() => void>(),
@@ -295,7 +296,23 @@ export const settings = defineBehavior({
     },
   }),
   slots: slot => ({
-    'root': slot({}),
+    'root': slot({
+      bind: (_, { store, api }) => {
+        const sync = () => {
+          const state = store.get()
+          api.setSettingsEditing(Boolean(
+            state.nameFormatDraft || state.parkedNameFormatDrafts.length
+            || state.savingNameFormat || state.importBusy || state.importPreview,
+          ))
+        }
+        sync()
+        const unsubscribe = store.subscribe(sync)
+        return () => {
+          unsubscribe()
+          api.setSettingsEditing(false)
+        }
+      },
+    }),
     'nav-tab': slot<{ value: SettingsTab }>({
       props: { value: 'key' },
       attrs: (state, part) => ({
