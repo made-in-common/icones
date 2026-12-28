@@ -15,8 +15,8 @@ function check(condition: unknown): asserts condition {
     throw new Error('invalid')
 }
 
-function validId(value: unknown): value is string {
-  return typeof value === 'string' && matchIconName.test(value) && !(value in Object.prototype)
+export function isCustomIconName(value: unknown): value is string {
+  return typeof value === 'string' && /^\w+(?:-\w+)*$/.test(value) && !(value in Object.prototype)
 }
 
 const elements = new Set('path g circle rect ellipse line polygon polyline defs linearGradient radialGradient stop clipPath mask'.split(' '))
@@ -120,14 +120,14 @@ export function validateCustomSet(text: string, reserved: Set<string>): CustomSe
   if (!hasBoundedAliases(input?.aliases))
     throw new Error('aliases')
   const source = validateIconSet(input)
-  check(validId(source.prefix) && !source.provider && !Array.isArray(source.icons))
+  check(matchIconName.test(source.prefix) && !(source.prefix in Object.prototype) && !source.provider && !Array.isArray(source.icons))
   if (reserved.has(source.prefix))
     throw new Error('reserved')
 
   const { prefix, icons, aliases, categories } = source
-  check(Object.keys(icons).every(validId))
+  check(Object.keys(icons).every(isCustomIconName))
   for (const [id, alias] of Object.entries(aliases ?? {}))
-    check(validId(id) && !icons[id] && validId(alias.parent) && !('body' in alias))
+    check(isCustomIconName(id) && !icons[id] && isCustomIconName(alias.parent) && !('body' in alias))
   for (const item of [
     source,
     ...Object.values(icons),
@@ -147,7 +147,7 @@ export function validateCustomSet(text: string, reserved: Set<string>): CustomSe
     check(typeof categories === 'object' && !Array.isArray(categories))
     for (const [key, names] of Object.entries(categories)) {
       check(!(key in Object.prototype) && !/[<>{}]/.test(key))
-      check(Array.isArray(names) && names.every(id => validId(id) && (icons[id] || aliases?.[id])))
+      check(Array.isArray(names) && names.every(id => isCustomIconName(id) && (icons[id] || aliases?.[id])))
     }
   }
   const name = source.info?.name?.trim() || prefix

@@ -5,6 +5,7 @@ import type { SimilarScope } from './sketch-search'
 import { match } from 'sketch-svg-match'
 import { collections, getCollectionMeta, getFullMeta, getIconCategories } from '../data'
 import { ALL_VARIANT_ORDER, getAllCollectionCategories, getAllCollectionVariants } from '../data/all-filters'
+import { isCustomIconName } from '../data/custom'
 import { themeOrder } from '../sekiso/app'
 import { addToBag, bags, favoritedCollectionIds, isDeprecatedCollection, removeFromBag } from '../store/localstorage'
 import { themeName } from '../store/theme'
@@ -78,11 +79,14 @@ function findCollection(id: string) {
 }
 
 function parseIconId(id: string) {
-  const match = /^([a-z0-9-]+):([a-z0-9-]+)$/.exec(String(id || '').trim())
-  if (!match)
+  const icon = String(id || '').trim()
+  const match = /^([a-z0-9-]+):(.+)$/.exec(icon)
+  if (!match || !(findCollection(match[1]).custom
+    ? isCustomIconName(match[2])
+    : /^[a-z0-9-]+$/.test(match[2]))) {
     throw new Error(`Invalid icon id "${id}". Use the "prefix:name" form, for example "mdi:home".`)
-  findCollection(match[1])
-  return `${match[1]}:${match[2]}`
+  }
+  return icon
 }
 
 export function listCollections({
@@ -258,7 +262,7 @@ async function getIconIds({
 
 function matchWords(ids: string[], words: string[]) {
   return ids.filter((id) => {
-    const name = id.slice(id.indexOf(':') + 1)
+    const name = id.slice(id.indexOf(':') + 1).toLowerCase()
     return words.every(w => name.includes(w))
   })
 }
@@ -266,7 +270,7 @@ function matchWords(ids: string[], words: string[]) {
 function rank(ids: string[], words: string[]) {
   const typed = words.join('-')
   const score = (id: string) => {
-    const name = id.slice(id.indexOf(':') + 1)
+    const name = id.slice(id.indexOf(':') + 1).toLowerCase()
     if (name === typed)
       return 0
     if (name.startsWith(typed))
@@ -394,7 +398,7 @@ export function createAgentTools(router: Router): AgentTool[] {
     {
       name: 'list_collections',
       title: 'List icon collections',
-      description: 'List the icon collections (icon sets) of Icônes, like Material Design Icons (mdi) or Carbon (carbon). Excludes deprecated icon sets by default. Includes local imports under category Custom. Users can preview and import Iconify JSON files via Import in Settings → Collections. Filter by words in the id, name, category or author.',
+      description: 'List the icon collections (icon sets) of Icônes, like Material Design Icons (mdi) or Carbon (carbon). Excludes deprecated icon sets by default. Includes local imports under category Custom. Preserve case and underscores in local icon IDs. Users can preview and import Iconify JSON files via Import in Settings → Collections. Filter by words in the id, name, category or author.',
       inputSchema: {
         type: 'object',
         properties: {
