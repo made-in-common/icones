@@ -84,6 +84,48 @@ describe('collections integrity', () => {
     }
   })
 
+  it('uses valid, visible icons and categories in generated llms.txt examples', async () => {
+    const { default: llms } = await import('../public/llms.txt?raw')
+    const websiteSection = llms.split('## Use the website')[1]?.split('\n## ')[0] ?? ''
+    expect(websiteSection.length).toBeGreaterThan(0)
+
+    const activeCategories = new Set(
+      (collectionsInfo as any[]).filter(c => !c.hidden).map(c => c.category).filter(Boolean),
+    )
+
+    const referencedIcons = new Set(
+      Array.from(
+        websiteSection.matchAll(/(?:[?&]icon=|\/bag#)([a-z0-9-]+:[a-z0-9-]+(?:,[a-z0-9-]+:[a-z0-9-]+)*)/g),
+        m => m[1].split(','),
+      ).flat(),
+    )
+
+    expect(referencedIcons.size).toBeGreaterThan(0)
+    for (const icon of referencedIcons) {
+      const [prefix, name] = icon.split(':')
+      const { default: meta } = await import(`../public/collections/${prefix}-meta.json`)
+      expect(meta.icons.includes(name), `llms.txt example icon "${icon}" missing or hidden in ${prefix}-meta.json`).toBe(true)
+    }
+
+    for (const line of websiteSection.split('\n')) {
+      const colId = /\/collection\/([a-z0-9-]+)/.exec(line)?.[1]
+      if (!colId || colId === 'favorited' || colId === 'recent')
+        continue
+      for (const [, raw] of line.matchAll(/[?&]category=([^`&\s)]+)/g)) {
+        const values = raw.split(',').map(v => decodeURIComponent(v))
+        if (colId === 'all') {
+          for (const category of values)
+            expect(activeCategories.has(category), `llms.txt example category "${category}" missing from active collections`).toBe(true)
+        }
+        else {
+          const { default: meta } = await import(`../public/collections/${colId}-meta.json`)
+          for (const category of values)
+            expect(meta.categories?.[category]?.length, `llms.txt example category "${category}" missing in ${colId}-meta.json`).toBeGreaterThan(0)
+        }
+      }
+    }
+  })
+
   it('shows bundled sets while local storage is pending and updates existing searches after restore', async () => {
     vi.resetModules()
     stubBrowserGlobals()
